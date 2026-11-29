@@ -166,6 +166,7 @@ void main(){
   else if(part==2.){ base=vec3(.84,.84,.82); gloss=.4; if(abs(N.y)<.7&&vL.y>.98&&vL.y<1.12&&vL.z>-1.45&&vL.z<.95) { base=vec3(.025,.03,.04); gloss=.9; } }
   else if(part==3.||part==12.||part==9.){ base=vec3(.08,.085,.09); gloss=.35; }
   else if(part==4.||part==5.){ base=uSailC; trans=.55; if(part==4.&&abs(fract(vUV.y*5.2)-.5)>.485) base*=.88; }
+  else if(part==13.){ base=vec3(1.,.36,.06); if(vL.y>1.55&&vL.y<1.72) base=vec3(.9); gloss=.45; }
   else if(part==6.){ base=uKiteC; if(vUV.y>.62&&vUV.y<.8) base=mix(base,vec3(.92),.85); trans=.9; }
   else if(part==7.||part==8.){ float id=floor(vL.z*1.1+7.); float hh=h21(vec2(id,3.));
     base=hh<.35?vec3(.04,.06,.13):hh<.6?vec3(.42,.05,.04):hh<.85?vec3(.11,.11,.12):vec3(.62,.63,.62);
@@ -270,16 +271,19 @@ void main(){
     var ll = []; for (var z = -4.9; z <= 4.3; z += .5) ll.push([s * (hb(z) - .06), ys(z) + .6, z]); line(ll, 10);
   });
   line([KC, [1.55, 1.05, -4.9]], 11, KT);
+  var MG = [GP.length, GN.length, GL.length, GA.length];
+  grid(function (u, v) { var a = u * Math.PI * 2, y = -.6 + 2.8 * v, r = .95 * (v > .85 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - .85) / .15, 2))) : 1); return [Math.sin(a) * r, y, Math.cos(a) * r]; }, 16, 10, 13);
+  var MP = GP.splice(MG[0]), MN = GN.splice(MG[1]), ML = GL.splice(MG[2]), MA = GA.splice(MG[3]);
   function vao(P, N, L, A) {
     var o = gl.createVertexArray(); gl.bindVertexArray(o);
     [[P, 'aP'], [N, 'aN'], [L, 'aL'], [A, 'aA']].forEach(function (d) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d[0]), gl.STATIC_DRAW); var l = gl.getAttribLocation(PB, d[1]); if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); } });
     gl.bindVertexArray(null); return o;
   }
-  var VB = vao(GP, GN, GL, GA), VL = vao(LP, LN, LL, LA), NB = GP.length / 3, NL = LP.length / 3;
+  var VB = vao(GP, GN, GL, GA), VL = vao(LP, LN, LL, LA), VM = vao(MP, MN, ML, MA), NB = GP.length / 3, NL = LP.length / 3, NM = MP.length / 3;
   var VQ = gl.createVertexArray(); gl.bindVertexArray(VQ); var qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); var ql = gl.getAttribLocation(PS, 'p'); gl.enableVertexAttribArray(ql); gl.vertexAttribPointer(ql, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
 
   // ---------- the race ----------
-  var WDA = Math.atan2(-.12, .9928), MARK = [0, 640], FIN = 40;
+  var WDA = Math.atan2(-.12, .9928), MARK = [0, 640], FIN = 40, WV = [Math.sin(WDA), Math.cos(WDA)], RV = [Math.cos(WDA), -Math.sin(WDA)], HS = WDA - 42 * D2R, AP = [MARK[0] + Math.cos(HS) * 5, MARK[1] - Math.sin(HS) * 5];
   var FLEET = [
     { x: -30, z: 0, spd: 1, wu: 70, wd: 85, hull: [.86, .87, .88], stripe: [.06, .1, .25], sail: [.9, .89, .86], kite: [.62, .07, .06] },
     { x: 8, z: -5, spd: .988, wu: 115, wd: 50, hull: [.035, .055, .12], stripe: [.85, .86, .86], sail: [.42, .43, .45], kite: [.08, .17, .42] },
@@ -295,21 +299,25 @@ void main(){
       st.forEach(function (s, i) {
         var B = FLEET[i], lat = s.x - MARK[0];
         if (s.mode === 'up') {
-          var along = MARK[1] - s.z, lay = along * tanU * .92, cor = Math.min(B.wu, lay);
-          if (t - s.last > 22 && Math.abs(s.tgt) === 42) {
-            if (s.twa > 30 && lat < -cor) { s.tgt = -42; s.last = t; }
-            else if (s.twa < -30 && lat > cor) { s.tgt = 42; s.last = t; }
+          var dx = s.x - AP[0], dz = s.z - AP[1], along = -(dx * WV[0] + dz * WV[1]), wl = dx * RV[0] + dz * RV[1];
+          var lay = Math.max(0, along) * tanU, settled = Math.abs(s.tgt - s.twa) < 1 && t - s.last > 12;
+          if (settled && s.twa > 30 && wl < -Math.min(B.wu, Math.max(0, along - 45) * tanU * .9) && along > 8) { s.tgt = -42; s.last = t; }
+          else if (settled && s.twa < -30 && wl > Math.min(B.wu, lay * 1.04)) { s.tgt = 42; s.last = t; }
+          else if (s.twa > 30 && t - s.last > 8 && along < 120) {
+            var hp = Math.atan2(-dx, -dz), want = ((WDA - hp) / D2R + 540) % 360 - 180;
+            s.tgt = Math.max(42, Math.min(along < 0 ? 170 : 80, want));
           }
-          if (along < 7) { s.mode = 'down'; s.tgt = 145; s.last = t; s.round = t; }
+          var hb = WDA - s.twa * D2R, mx = MARK[0] - s.x, mzv = MARK[1] - s.z, ahead = mx * Math.sin(hb) + mzv * Math.cos(hb), side = mx * Math.cos(hb) - mzv * Math.sin(hb);
+          if ((s.twa > 30 && ahead < .5 && side < 0 && Math.hypot(mx, mzv) < 24) || along < -30) { s.mode = 'down'; s.tgt = 150; s.last = t; s.round = t; }
         } else if (s.mode === 'down') {
-          var al = s.z - FIN, layd = al * tanD * .92, cd = Math.min(B.wd, layd);
+          var al = (s.x - 0) * WV[0] + (s.z - FIN) * WV[1], layd = al * tanD * .92, cd = Math.min(B.wd, layd); lat = s.x * RV[0] + (s.z - FIN) * RV[1];
           if (t - s.last > 22 && t - s.round > 30) {
             if (s.twa > 120 && s.twa < 170 && lat < -cd) { s.tgt = 215; s.last = t; }
             else if (s.twa < -120 && s.twa > -170 && lat > cd) { s.tgt = -215; s.last = t; }
           }
           if (al < 0) { s.mode = 'fin'; s.tgt = s.twa > 0 ? 95 : -95; s.fin = t; }
         }
-        var rate = (Math.abs(s.tgt) > 100 && Math.abs(s.twa) > 100 ? 14 : 9) * DT;
+        var rate = (s.round != null && t - s.round < 7 ? 24 : Math.abs(s.tgt) > 100 && Math.abs(s.twa) > 100 ? 14 : 9) * DT;
         if (Math.abs(s.tgt - s.twa) <= rate) { s.twa = s.tgt; if (s.twa > 180) { s.twa -= 360; s.tgt = s.twa; } if (s.twa < -180) { s.twa += 360; s.tgt = s.twa; } }
         else s.twa += sgn(s.tgt - s.twa) * rate;
         var a = Math.abs(((s.twa + 540) % 360) - 180), side = -sgn(Math.sin(s.twa * D2R));
@@ -345,7 +353,7 @@ void main(){
     for (var k = 0; k < NS; k++) {
       var t = k * DT, mx = 0, mzz = 0, mn = 1e9; SIM[k].forEach(function (r) { mx += r[0] / 3; mzz += r[1] / 3; mn = Math.min(mn, r[1]); });
       var down = Math.min(1, Math.max(0, (t - TR - 4) / 26)); down = down * down * (3 - 2 * down);
-      var want = (mzz - 150) * (1 - down) + (mn - 125) * down, pz = cz;
+      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - 150 + 45 * near) * (1 - down) + (mn - 125 + 35 * near) * down, pz = cz;
       cz += (want - cz) * DT / 7; cx += (mx * .55 - cx) * DT / 12; CAM.push([cx, cz, (cz - pz) / DT]);
     }
   })();
@@ -417,13 +425,15 @@ void main(){
       gl.bindVertexArray(VB); gl.drawArrays(gl.TRIANGLES, 0, NB);
       gl.bindVertexArray(VL); gl.drawArrays(gl.LINES, 0, NL);
     });
+    gl.uniform4f(UB.uBp, MARK[0] - off[0], MARK[1] - off[1], 0, 0); gl.uniform4f(UB.uS, 0, 0, 1, 1); gl.uniform4f(UB.uK, 0, 0, 0, 1);
+    gl.bindVertexArray(VM); gl.drawArrays(gl.TRIANGLES, 0, NM);
     gl.bindVertexArray(null);
   }
   requestAnimationFrame(frame);
   return {
     setT: function (v) { Tset = v; }, dur: TEND, round: TR, finish: TF,
     setPaused: function (v) { hold = v; },
-    keys: function () { return [6, TR * .22, TR * .5, TR * .8, TR + 22, TR + (TF - TR) * .55, TF - 6]; },
+    keys: function () { return [6, TR * .3, TR * .62, TR - 14, TR + 16, TR + (TF - TR) * .55, TF - 6]; },
     sample: sample, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
   };
 };
