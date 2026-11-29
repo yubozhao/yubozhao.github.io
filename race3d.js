@@ -302,13 +302,13 @@ void main(){
           var dx = s.x - AP[0], dz = s.z - AP[1], along = -(dx * WV[0] + dz * WV[1]), wl = dx * RV[0] + dz * RV[1];
           var lay = Math.max(0, along) * tanU, settled = Math.abs(s.tgt - s.twa) < 1 && t - s.last > 12;
           if (settled && s.twa > 30 && wl < -Math.min(B.wu, Math.max(0, along - 45) * tanU * .9) && along > 8) { s.tgt = -42; s.last = t; }
-          else if (settled && s.twa < -30 && wl > Math.min(B.wu, lay * 1.04)) { s.tgt = 42; s.last = t; }
+          else if (Math.abs(s.tgt - s.twa) < 1 && t - s.last > 6 && s.twa < -30 && wl > Math.min(B.wu, lay * 1.04) - (along < 90 ? 4 : 0)) { s.tgt = 42; s.last = t; }
           else if (s.twa > 30 && t - s.last > 8 && along < 120) {
-            var hp = Math.atan2(-dx, -dz), want = ((WDA - hp) / D2R + 540) % 360 - 180;
-            s.tgt = Math.max(42, Math.min(along < 0 ? 170 : 80, want));
+            var tx = along < 0 ? MARK[0] - RV[0] * 4.5 + WV[0] * 2 : AP[0], tz = along < 0 ? MARK[1] - RV[1] * 4.5 + WV[1] * 2 : AP[1], hp = Math.atan2(tx - s.x, tz - s.z), want = ((WDA - hp) / D2R + 540) % 360 - 180;
+            if (along < 0 && want < 0) want = 175; s.tgt = Math.max(42, Math.min(along < 0 ? 175 : 80, want));
           }
           var hb = WDA - s.twa * D2R, mx = MARK[0] - s.x, mzv = MARK[1] - s.z, ahead = mx * Math.sin(hb) + mzv * Math.cos(hb), side = mx * Math.cos(hb) - mzv * Math.sin(hb);
-          if ((s.twa > 30 && ahead < .5 && side < 0 && Math.hypot(mx, mzv) < 24) || along < -30) { s.mode = 'down'; s.tgt = 150; s.last = t; s.round = t; }
+          if ((s.twa > 30 && ahead < .5 && side < 0 && side > -16 && Math.hypot(mx, mzv) < 18) || along < -60) { s.mode = 'down'; s.tgt = 150; s.last = t; s.round = t; }
         } else if (s.mode === 'down') {
           var al = (s.x - 0) * WV[0] + (s.z - FIN) * WV[1], layd = al * tanD * .92, cd = Math.min(B.wd, layd); lat = s.x * RV[0] + (s.z - FIN) * RV[1];
           if (t - s.last > 22 && t - s.round > 30) {
@@ -317,7 +317,7 @@ void main(){
           }
           if (al < 0) { s.mode = 'fin'; s.tgt = s.twa > 0 ? 95 : -95; s.fin = t; }
         }
-        var rate = (s.round != null && t - s.round < 7 ? 24 : Math.abs(s.tgt) > 100 && Math.abs(s.twa) > 100 ? 14 : 9) * DT;
+        var rate = (s.round != null && t - s.round < 7 ? 24 : s.mode === 'up' && s.tgt > 55 && s.twa > 30 ? 18 : Math.abs(s.tgt) > 100 && Math.abs(s.twa) > 100 ? 14 : 9) * DT;
         if (Math.abs(s.tgt - s.twa) <= rate) { s.twa = s.tgt; if (s.twa > 180) { s.twa -= 360; s.tgt = s.twa; } if (s.twa < -180) { s.twa += 360; s.tgt = s.twa; } }
         else s.twa += sgn(s.tgt - s.twa) * rate;
         var a = Math.abs(((s.twa + 540) % 360) - 180), side = -sgn(Math.sin(s.twa * D2R));
