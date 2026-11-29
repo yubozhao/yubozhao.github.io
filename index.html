@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bo Yu</title>
+<meta name="description" content="Bo Yu builds Isoform, an open-source personal AI. Before that, BentoML. Writing at Think in Public.">
+<meta property="og:title" content="Bo Yu"><meta property="og:description" content="I build Isoform, an open-source personal AI. It lives on your computer and works ahead of you."><meta property="og:image" content="https://yubozhao.github.io/og.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1a2c">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<script src="data.js"></script>
+<script src="race3d.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#04070d;color:#fff;font:400 15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+#sea{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+.scrim{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(3,6,12,.5) 0,rgba(3,6,12,.15) 48%,rgba(3,6,12,0) 70%)}
+.bar{position:fixed;z-index:3;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(18px,env(safe-area-inset-top)) clamp(20px,5vw,64px) 12px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 1px 12px rgba(0,0,0,.35);background:linear-gradient(rgba(4,10,20,.4),rgba(4,10,20,0));padding-bottom:26px}
+.bar b{font-weight:500}
+.bar button{margin-left:18px;padding:9px 14px;min-height:36px;border:1px solid rgba(255,255,255,.5);border-radius:999px;background:rgba(6,12,22,.25);color:#fff;font:500 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.bar button:hover{background:rgba(255,255,255,.15)}
+.rail{position:fixed;z-index:3;right:clamp(14px,2.4vw,32px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:12px 16px 12px 20px;border-radius:22px;
+background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,0) 45%),rgba(10,22,40,.12);-webkit-backdrop-filter:blur(6px) saturate(1.7) brightness(1.03);backdrop-filter:blur(6px) saturate(1.7) brightness(1.03);
+box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.14),inset 1px 0 0 rgba(255,255,255,.18),inset 0 0 0 .5px rgba(255,255,255,.12),0 18px 44px -18px rgba(2,8,18,.35);text-shadow:0 1px 2px rgba(3,8,16,.45),0 1px 12px rgba(3,8,16,.45)}
+.rail.lens{backdrop-filter:var(--lens) blur(5px) saturate(1.7) brightness(1.03)}
+.rail a{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:32px;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.72);transition:color .3s}
+.rail a:hover{color:#fff}
+.rail a i{width:18px;height:1px;background:currentColor;transition:width .3s}
+.rail a.on{color:#fff}.rail a.on i{width:34px;height:1.5px}
+.ch{position:relative;z-index:2;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:96px clamp(20px,5vw,64px);max-width:760px}
+.box{position:relative;isolation:isolate;align-self:flex-start;max-width:100%;padding:clamp(24px,3vw,40px) clamp(24px,3.2vw,44px) clamp(26px,3vw,40px);border-radius:30px;
+background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,0) 40%,rgba(255,255,255,.03)),rgba(10,22,40,.1);
+-webkit-backdrop-filter:blur(6px) saturate(1.7) brightness(1.03);backdrop-filter:blur(6px) saturate(1.7) brightness(1.03);
+box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.14),inset 1px 0 0 rgba(255,255,255,.18),inset -1px 0 0 rgba(255,255,255,.08),inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 14px 30px -18px rgba(255,255,255,.3),inset 0 -14px 30px -20px rgba(255,255,255,.12),0 24px 60px -24px rgba(2,8,18,.35);
+text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
+.box.lens{backdrop-filter:var(--lens) blur(5px) saturate(1.7) brightness(1.03)}
+.box::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;padding:1.2px;background:linear-gradient(140deg,rgba(255,255,255,.95),rgba(255,255,255,.2) 28%,rgba(255,255,255,0) 52%,rgba(255,255,255,.3) 82%,rgba(255,255,255,.7));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.box::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(420px 260px at var(--lx,18%) var(--ly,0%),rgba(255,255,255,.1),rgba(255,255,255,0) 70%);pointer-events:none;transition:background-position .3s}
+.box>:first-child{margin-top:0}
+.items{display:flex;flex-direction:column;margin-top:22px;border-top:1px solid rgba(255,255,255,.22)}
+.items a{display:grid;grid-template-columns:1fr auto;column-gap:18px;row-gap:3px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none}
+.items a b{font:400 clamp(17px,1.45vw,20px)/1.3 'Cormorant Garamond',Georgia,serif;font-weight:500}
+.items a i{font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.68);align-self:center;white-space:nowrap}
+.items a span{grid-column:1/-1;font-size:13px;line-height:1.45;color:rgba(255,255,255,.78)}
+.items a:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.items a.all{border-bottom:0}.items a.all b{font-size:15px}
+.ch .when{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.ch h2{margin:10px 0 0;font:300 clamp(48px,7vw,104px)/.92 'Cormorant Garamond',Georgia,serif;letter-spacing:-.015em}
+.ch p{margin:16px 0 0;max-width:560px;font:400 clamp(19px,1.9vw,24px)/1.38 'Cormorant Garamond',Georgia,serif}
+.ch .num{display:flex;flex-wrap:wrap;gap:18px 40px;margin-top:26px}
+.ch .num div{max-width:240px;padding-top:10px;border-top:1px solid rgba(255,255,255,.5)}
+.ch .num b{display:block;font:400 clamp(38px,4.4vw,60px)/1 'Cormorant Garamond',Georgia,serif}
+.ch .num span{display:block;margin-top:6px;font-size:13px;line-height:1.45;color:rgba(255,255,255,.86)}
+.ch a.go{display:inline-block;margin-top:22px;padding:12px 0;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.idx{margin-top:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;max-width:640px}
+.idx a{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.3);text-decoration:none;font-size:13px}
+.idx a span:last-child{color:rgba(255,255,255,.72)}
+.essays{margin-top:20px;max-width:620px}
+.essays a{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid rgba(255,255,255,.22);text-decoration:none}
+.essays b{font:400 19px/1.3 'Cormorant Garamond',Georgia,serif}
+.essays i{flex:0 0 auto;font-style:normal;font-size:12px;color:rgba(255,255,255,.7);padding-top:3px}
+.mail{display:block;margin-top:14px;font:300 clamp(40px,7vw,96px)/1 'Cormorant Garamond',Georgia,serif;text-decoration:none;overflow-wrap:anywhere}
+.links{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:22px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}.links a{padding:8px 0}
+.ch .in{opacity:0;transform:translateY(30px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+.ch.seen .in{opacity:1;transform:none}
+.ch .box{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}.ch.seen .box{opacity:1;transform:none}
+.ch.seen .in:nth-child(2){transition-delay:.08s}.ch.seen .in:nth-child(3){transition-delay:.16s}.ch.seen .in:nth-child(4){transition-delay:.24s}
+@media (max-width:700px){.bar .city{display:none}.bar button{margin-left:0}.ch{padding-left:12px;padding-right:12px}.box{border-radius:26px;padding:22px 20px 24px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%),rgba(10,22,40,.14);-webkit-backdrop-filter:blur(8px) saturate(1.7) brightness(1.02);backdrop-filter:blur(8px) saturate(1.7) brightness(1.02)}.rail{display:none}.scrim{background:linear-gradient(rgba(3,6,12,.1),rgba(3,6,12,.55))}.idx{grid-template-columns:1fr}.ch{justify-content:flex-end;padding-bottom:64px}}
+</style>
+</head>
+<body>
+<canvas id="sea" role="img" aria-label="Three J/105s racing upwind and down on a windy San Francisco Bay"></canvas>
+<div class="scrim"></div>
+<div class="bar"><b>Bo Yu</b><span><span class="city">San Francisco</span><button id="play" aria-pressed="false">Watch the race</button></span></div>
+<nav class="rail" id="rail" aria-label="Chapters"></nav>
+<div id="chapters"></div>
+<script>
+var el = BO.el;
+var CH = [
+  { id: 'intro', when: 'San Francisco', rail: 'Bo Yu', h: 'Bo Yu', p: 'I build Isoform, an open-source personal AI. It lives on your computer and works ahead of you.', num: [['Top 3', 'Product of the Day on Product Hunt, at pre-launch.'], ['20 yrs', 'writing software. Founder for most of them.']], idx: true },
+  { id: 'building', when: 'Now', rail: 'Building', h: 'Building', items: [
+    ['Isoform', 'Open-source personal AI for your Mac. It learns how you work and does the next thing before you ask.', 'https://isoform.ai', 'isoform.ai'],
+    ['Doomscroll', 'Your feed, remembered. An iPhone app that keeps the posts you paused on across six apps.', 'https://usedoomscroll.com', 'usedoomscroll.com'],
+    ['Isoform on GitHub', 'The source, in the open.', 'https://github.com/yubozhao/isoform', 'github.com'] ] },
+  { id: 'writing', when: 'Think in Public', rail: 'Writing', h: 'Writing', p: 'Essays on AI, software and pricing.', posts: [
+    ['Polio, Bloatware, and Vibe Coding, Nineteen Months Later', 'People changed faster than software.', 'https://bozhao.substack.com/p/polio-bloatware-and-vibe-coding-nineteen', 'Nov 2026'],
+    ['The Session Is the Unit of Work', 'What rebuilding Manus with Manus says about my own week.', 'https://bozhao.substack.com/p/the-session-is-the-unit-of-work', 'Oct 2026'],
+    ['The Forward-Deployed Engineer Was a Patch', 'Isoform was always a product company.', 'https://bozhao.substack.com/p/the-forward-deployed-engineer-was', 'Oct 2026'],
+    ['A Self-Portrait That Goes to Work', 'Everyone deserves an agentic version of themselves.', 'https://bozhao.substack.com/p/a-self-portrait-that-goes-to-work', 'Oct 2026'],
+    ['The Case for Building Less', 'Agents change what is worth building yourself.', 'https://bozhao.substack.com/p/the-case-for-building-less', 'Oct 2026'] ], all: ['All writing', 'https://bozhao.substack.com/archive'] },
+  { id: 'services', when: 'Isoform, first two years', rail: 'Services', h: 'Software, 8× faster', p: 'Isoform started by selling the product as a service: custom software and AI-native integrations for PE-backed mid-market companies. Agents built; engineers checked.', num: [['8×', 'faster. 12-week projects shipped in about 7 business days.'], ['½', 'the engineering headcount, or less.']] },
+  { id: 'bentoml', when: 'Co-founder, seven years', rail: 'BentoML', h: 'BentoML', p: 'I co-founded BentoML and ran it for seven years. Open-source model serving, backed by Samsung Next, acquired by Modular in 2026.', num: [['1,000s', 'of organizations served models with it.'], ['4×', 'active community in one year.']], go: ['github.com/bentoml', 'https://github.com/bentoml/BentoML'] },
+  { id: 'earlier', when: 'Before that', rail: 'Earlier', h: 'Where it started', p: 'Born in Beijing, raised in Louisiana. I left college after my second year to build the first iPhone app for fans inside a sports stadium. Then Axiom, a search engine made of your friends’ posts.', num: [['70%+', 'of fans in the stadium used it.']] },
+  { id: 'contact', when: 'Elsewhere', rail: 'Contact', h: 'Say hello', p: 'On the weekend I sail bow on a J/105 on San Francisco Bay.', contact: true }
+];
+var root = document.getElementById('chapters'), rail = document.getElementById('rail');
+CH.forEach(function (c, i) {
+  var s = el('section', { 'class': 'ch', id: c.id }), k = [];
+  k.push(el('div', { 'class': 'when in', text: c.when }));
+  k.push(el(i === 0 ? 'h1' : 'h2', { 'class': 'in', text: c.h, style: i === 0 ? 'margin:10px 0 0;font:300 clamp(72px,12vw,180px)/.88 \'Cormorant Garamond\',Georgia,serif;letter-spacing:-.02em' : '' }));
+  if (c.p) k.push(el('p', { 'class': 'in', text: c.p }));
+  if (c.num) { var n = el('div', { 'class': 'num in' }); c.num.forEach(function (x) { n.appendChild(el('div', {}, [el('b', { text: x[0] }), el('span', { text: x[1] })])); }); k.push(n); }
+  if (c.items) { var it = el('div', { 'class': 'items in' }); c.items.forEach(function (x) { it.appendChild(el('a', { href: x[2] }, [el('b', { text: x[0] }), el('i', { text: x[3] + ' ↗' }), el('span', { text: x[1] })])); }); k.push(it); }
+  if (c.posts) { var ps = el('div', { 'class': 'items posts in' }); c.posts.forEach(function (x) { ps.appendChild(el('a', { href: x[2] }, [el('b', { text: x[0] }), el('i', { text: x[3] }), el('span', { text: x[1] })])); }); ps.appendChild(el('a', { 'class': 'all', href: c.all[1] }, [el('b', { text: c.all[0] }), el('i', { text: '→' })])); k.push(ps); }
+  if (c.go) k.push(el('a', { 'class': 'go in', href: c.go[1], text: c.go[0] + ' →' }));
+  if (c.idx) { var x = el('div', { 'class': 'idx in' }); CH.slice(1).forEach(function (o) { var lead = o.num ? o.num[0][0] : ''; x.appendChild(el('a', { href: '#' + o.id }, [el('span', { text: o.rail }), el('span', { text: lead || '' })])); }); k.push(x); }
+  if (c.essays) { var e = el('div', { 'class': 'essays in' }); BO.essays.slice(0, c.essays).forEach(function (w) { e.appendChild(el('a', { href: BO.sub }, [el('b', { text: w[0] }), el('i', { text: w[1] })])); }); e.appendChild(el('a', { href: BO.sub }, [el('b', { text: 'All essays' }), el('i', { text: BO.essays.length + ' →' })])); k.push(e); }
+  if (c.contact) { if (BO.mail) k.push(el('a', { 'class': 'mail in', href: 'mailto:' + BO.mail, text: BO.mail })); var l = el('div', { 'class': 'links in' }); BO.links.slice(1).concat([['Substack', '', BO.sub]]).forEach(function (o) { l.appendChild(el('a', { href: o[2], text: o[0] })); }); k.push(l); }
+  var bx = el('div', { 'class': 'box' }); k.forEach(function (n) { bx.appendChild(n); }); s.appendChild(bx); root.appendChild(s);
+  rail.appendChild(el('a', { href: '#' + c.id }, [el('span', { text: c.rail }), el('i')]));
+});
+var race = Race3D(document.getElementById('sea'), { scale: .72 }), KEYS = race ? race.keys() : [0], prog = 0, target = 0, T = KEYS[0], idle = 0, last = performance.now();
+var secs = document.querySelectorAll('.ch'), links = rail.querySelectorAll('a');
+function onScroll() { var c = scrollY + innerHeight / 2, f = 0; secs.forEach(function (s, i) { var top = s.offsetTop, hgt = s.offsetHeight; if (c >= top) f = i + Math.min(1, (c - top) / hgt) - .5; }); target = Math.max(0, Math.min(secs.length - 1, f)); idle = 0; }
+addEventListener('scroll', onScroll, { passive: true }); onScroll(); prog = target;
+// Liquid glass: the highlight follows the pointer, like light moving across glass.
+addEventListener('pointermove', function (e) { document.querySelectorAll('.box').forEach(function (b) { var r = b.getBoundingClientRect(); b.style.setProperty('--lx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); b.style.setProperty('--ly', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }); }, { passive: true });
+// Lens: in Chromium the glass edge bends what is behind it (an SVG displacement map per panel). Safari keeps the clear glass.
+(function () {
+  if (!window.chrome || !CSS.supports('backdrop-filter', 'url(#x)')) return;
+  var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.style.position = 'absolute'; document.body.appendChild(svg);
+  function build(b, i) {
+    var w = Math.round(b.offsetWidth), h = Math.round(b.offsetHeight); if (!w || !h) return;
+    var r = parseFloat(getComputedStyle(b).borderTopLeftRadius) || 28, s = .5, cw = Math.ceil(w * s), ch = Math.ceil(h * s), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    var g = cv.getContext('2d'), im = g.createImageData(cw, ch), d = im.data, band = 26;
+    function sdf(x, y) { var qx = Math.abs(x - w / 2) - (w / 2 - r), qy = Math.abs(y - h / 2) - (h / 2 - r); return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r; }
+    for (var y = 0; y < ch; y++) for (var x = 0; x < cw; x++) {
+      var px = (x + .5) / s, py = (y + .5) / s, sd = sdf(px, py), k = (y * cw + x) * 4, dx = 0, dy = 0;
+      if (sd > -band) { var t = 1 + sd / band, m = t * t * t, gx = sdf(px + 1, py) - sdf(px - 1, py), gy = sdf(px, py + 1) - sdf(px, py - 1), l = Math.hypot(gx, gy) || 1; dx = -gx / l * m; dy = -gy / l * m; }
+      d[k] = 128 + dx * 127; d[k + 1] = 128 + dy * 127; d[k + 2] = 128; d[k + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    var id = 'lens' + i, f = document.getElementById(id) || svg.appendChild(document.createElementNS(NS, 'filter'));
+    f.id = id; f.setAttribute('x', 0); f.setAttribute('y', 0); f.setAttribute('width', w); f.setAttribute('height', h); f.setAttribute('filterUnits', 'userSpaceOnUse'); f.setAttribute('primitiveUnits', 'userSpaceOnUse'); f.setAttribute('color-interpolation-filters', 'sRGB');
+    f.innerHTML = '<feImage href="' + cv.toDataURL() + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="34" xChannelSelector="R" yChannelSelector="G"/>';
+    b.style.setProperty('--lens', 'url(#' + id + ')'); b.classList.add('lens');
+  }
+  function all() { document.querySelectorAll('.box,.rail').forEach(build); }
+  all(); var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(all, 200); });
+})();
+// Watch the race: the page scrolls itself until the reader takes over.
+var playing = false, still = performance.now(), btn = document.getElementById('play'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, acc = 0;
+var off = false, overBox = false, coarse = matchMedia('(hover: none)').matches;
+function setPlay(v) { playing = v; btn.setAttribute('aria-pressed', v); btn.textContent = v ? 'Pause' : 'Watch the race'; }
+btn.addEventListener('click', function (e) { e.stopPropagation(); off = playing; setPlay(!playing); still = performance.now(); });
+// Any mouse movement hands the page back to the reader; it sails on again once the mouse rests (not over a panel).
+addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; overBox = !!(e.target.closest && e.target.closest('.box,.rail,.bar')); if (playing) setPlay(false); still = performance.now(); }, { passive: true });
+['wheel', 'touchstart', 'keydown'].forEach(function (ev) { addEventListener(ev, function () { if (playing) setPlay(false); still = performance.now() + (coarse ? 20000 : 6000); }, { passive: true }); });
+(function loop(now) {
+  var dt = Math.min(.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
+  var atEnd = scrollY >= document.documentElement.scrollHeight - innerHeight - 2;
+  if (!playing && !calm && !off && !overBox && !atEnd && last - still > (coarse ? 7000 : 3500)) setPlay(true);
+  if (playing) { var max = document.documentElement.scrollHeight - innerHeight; if (scrollY >= max - 2) setPlay(false); else { acc += dt * innerHeight * .085; if (acc >= 1) { scrollTo(0, scrollY + Math.floor(acc)); acc -= Math.floor(acc); } } }
+  prog += (target - prog) * .06; idle += dt;
+  var i = Math.floor(prog), fr = prog - i, k0 = KEYS[Math.min(i, KEYS.length - 1)], k1 = KEYS[Math.min(i + 1, KEYS.length - 1)];
+  var span = Math.max(4, k1 - k0), goal = k0 + (k1 - k0) * fr + Math.min(idle, span * .85);
+  T += (goal - T) * (Math.abs(goal - T) > 2 ? 1 - Math.exp(-dt * 3.5) : 1);
+  if (race) race.setT(T);
+  requestAnimationFrame(loop);
+})();
+if (window.IntersectionObserver) {
+  var io = new IntersectionObserver(function (en) { en.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('seen'); var i = Array.prototype.indexOf.call(secs, e.target); links.forEach(function (a, j) { a.classList.toggle('on', j === i); }); } }); }, { threshold: .45 });
+  secs.forEach(function (s) { io.observe(s); });
+} else secs.forEach(function (s) { s.classList.add('seen'); });
+</script>
+</body>
+</html>

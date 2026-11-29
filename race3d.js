@@ -1,0 +1,429 @@
+// Race3D: three J/105s racing a windward-leeward on a breezy Bay. WebGL2.
+// World units are meters. x right, y up, z upwind (the wind blows from +z).
+// The camera rides a chase boat that follows the fleet; the water streams past it.
+window.Race3D = function (canvas, opt) {
+  opt = opt || {};
+  var gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+  if (!gl) { canvas.style.background = 'linear-gradient(#7fa6c9,#c9d8e2 45%,#2a4a66 46%,#0c1a2b)'; return null; }
+  var D2R = Math.PI / 180;
+
+  var COMMON = `#version 300 es
+precision highp float;
+uniform float uT; uniform vec2 uOff; uniform float uWind;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+const vec2 WD=vec2(-.12,.9928);
+float sea(vec2 p,int n){
+  p+=uOff; float h=0.,a=.4,k=.2; vec2 d=WD;
+  for(int i=0;i<8;i++){ if(i>=n) break;
+    float x=dot(p,d)*k+uT*sqrt(9.81*k)+vn(p*k*.5+float(i)*3.1)*1.8;
+    h+=a*(pow(sin(x)*.5+.5,2.4+(i>1?uWind*.9:0.))-.28)*(i>2?1.+.5*uWind:1.);
+    d=mat2(.8,-.6,.6,.8)*d; k*=1.85; a*=.45; }
+  return h;
+}
+`;
+
+  var SEA_FS = COMMON + `
+uniform vec2 uR; uniform vec3 uCam,uCR,uCU,uCF;
+uniform vec3 uZen,uHor,uSunC,uCloud,uDeep,uSun;
+uniform sampler2D uRefl; uniform vec4 uBp[3]; uniform float uDbg; uniform float uFoc;
+out vec4 o;
+#define PI 3.14159265
+vec3 skyc(vec3 rd){
+  float y=max(rd.y,0.); vec3 c=mix(uHor,uZen,pow(y,.55));
+  float sd=max(dot(rd,uSun),0.);
+  c+=uSunC*(pow(sd,1600.)*7.+pow(sd,60.)*.12+pow(sd,4.)*.08);
+  if(rd.y>0.){ vec2 uv=rd.xz/(rd.y+.09)+uOff*.0004;
+    float cv=fbm(uv*.32+vec2(uT*.004,uT*.0015)); cv=smoothstep(.46,.9,cv)*smoothstep(0.,.18,rd.y);
+    c=mix(c,uCloud*(.8+.45*pow(sd,5.)),cv*.7); }
+  return c;
+}
+float chop(vec2 q){ float h=0.,a=1.,k=.75; vec2 d=WD; mat2 r1=mat2(.94,-.34,.34,.94), r2=mat2(.77,.64,-.64,.77);
+  for(int i=0;i<3;i++){ float x=dot(q,d)*k+uT*sqrt(9.81*k)+vn(q*k*.4+float(i)*4.)*2.4; h+=a*pow(sin(x)*.5+.5,9.); d=i==0?r1*d:r2*d; k*=1.6; a*=.6; }
+  return h/1.96; }
+float caps(vec2 w,float ts,out float resid){
+  vec2 q=w+uOff, pe=vec2(WD.y,-WD.x);
+  float big=smoothstep(-.1,.3,sea(w,3));
+  float k=.75, ph=dot(q,WD)*k+uT*sqrt(9.81*k)+vn(q*.25)*2.6;
+  float cyc=ph/6.2832-.25, ci=floor(cyc), fc=fract(cyc);
+  float s=dot(q,pe)/(4.+2.*h21(vec2(ci,1.)))+ci*.37, si=floor(s), fs=fract(s);
+  float r=h21(vec2(ci,si)), r2=h21(vec2(si,ci)+7.);
+  float life=fract(uT/7.5+r2);
+  float on=step(.84-.12*big,r);
+  float env=smoothstep(0.,.06,life)*smoothstep(.42,.16,life), env2=smoothstep(0.,.1,life)*smoothstep(.95,.35,life);
+  float near=1.-smoothstep(30.,110.,ts);
+  float lace=fbm(q*2.3+uT*vec2(.2,-.12))*.65+mix(.5,fbm(q*7.+uT*vec2(-.25,.2)),near)*.35;
+  float seg=smoothstep(0.,.22+.1*lace,fs)*smoothstep(1.,.78-.1*lace,fs);
+  float lam=6.2832/k, dc=min(fc,1.-fc)*lam, bh=fc*lam;
+  float core=on*env*seg*smoothstep(.75,.15,dc+(lace-.5)*1.4);
+  float trail=on*env2*seg*step(fc,.5)*smoothstep(3.5,0.,bh+(lace-.5)*2.5)*smoothstep(.45,.6,lace);
+  float row=1.-abs(vn(vec2(dot(q,pe)*.55,dot(q,WD)*.035)+3.)*2.-1.);
+  resid=(trail*.55+smoothstep(.92,.995,row)*smoothstep(.52,.66,lace)*.16)*(1.-smoothstep(80.,260.,ts))*uWind;
+  return core*uWind;
+}
+float fleck(vec2 w,float ts){
+  vec2 q=w+uOff; vec2 g=q/vec2(max(1.2,ts*.0075),max(.45,ts*ts*.0011)); vec2 id=floor(g), f=fract(g)-.5;
+  float ph=h21(id+3.7), cyc=fract(uT*.2+ph), life=smoothstep(0.,.12,cyc)*smoothstep(.55,.2,cyc);
+  float on=step(.83-.08*smoothstep(.45,.75,vn(q*.06)),h21(id+floor(uT*.2+ph)*1.3));
+  vec2 o=(vec2(h21(id+1.1),h21(id+2.3))-.5)*.5;
+  return on*life*smoothstep(.2,.07,length((f-o)*vec2(1.,1.7)))*uWind;
+}
+float hbeam(float z){ return z>-.4?1.67*pow(max(0.,1.-pow((z+.4)/5.65,2.)),.62):1.67-.45*pow((-.4-z)/4.75,2.); }
+float wake(vec2 w,vec4 B){
+  vec2 F=vec2(sin(B.z),cos(B.z)), R=vec2(F.y,-F.x), d=w-B.xy;
+  float lz=dot(d,F), lx=dot(d,R);
+  if(lz>7.||lz<-70.||abs(lx)>30.) return 0.;
+  vec2 q=w+uOff; float s=clamp(B.w/4.,0.,1.3);
+  float tex=smoothstep(.32,.66,fbm(q*1.7+vec2(uT*.25,-uT*.18))), tex2=fbm(q*5.+uT*.6);
+  float hb=(lz<5.25&&lz>-5.15)?hbeam(lz):0., ou=abs(lx)-hb;
+  float bow=step(-5.15,lz)*step(lz,5.7)*step(-.04,ou)*smoothstep(.12+.55*smoothstep(-2.,5.,lz),0.,ou)*(.3+.7*smoothstep(0.,5.,lz));
+  float a=-lz-5.1;
+  float core=smoothstep(-1.,1.5,a)*smoothstep(1.1+a*.035,.2,abs(lx))*exp(-a/13.)*.75;
+  float arms=smoothstep(-1.,2.,a)*smoothstep(.45+a*.015,0.,abs(abs(lx)-a*.34))*exp(-a/16.)*.3;
+  return clamp((bow*1.15+core*(.35+.65*tex)+arms*tex)*s*mix(.65,1.,tex2),0.,1.);
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*uR)/uR.y;
+  vec3 ro=uCam, rd=normalize(uv.x*uCR+uv.y*uCU+uFoc*uCF);
+  vec3 col=skyc(rd);
+  if(rd.y<0.){
+    float ts=-1., tm=0., tx=3000.; vec3 q=ro+rd*tx; float hx=q.y-sea(q.xz,3), hm=ro.y-sea(ro.xz,3);
+    if(hx<0.){ for(int i=0;i<12;i++){ ts=mix(tm,tx,hm/(hm-hx)); q=ro+rd*ts; float hh=q.y-sea(q.xz,3); if(hh<0.){tx=ts;hx=hh;}else{tm=ts;hm=hh;} } } else ts=tx;
+    vec3 p=ro+rd*ts; float e=max(.008,ts*.0018);
+    vec3 n=normalize(vec3(sea(p.xz-vec2(e,0.),7)-sea(p.xz+vec2(e,0.),7),2.*e,sea(p.xz-vec2(0.,e),7)-sea(p.xz+vec2(0.,e),7)));
+    vec2 qq=p.xz+uOff; float rough=smoothstep(.35,.75,vn(qq*.022-WD*uT*.05))*uWind;
+    n.xz+=((vec2(vn(qq*2.7+uT*1.3),vn(qq*2.7-uT*1.1+7.))-.5)*(.1+.18*rough)+(vec2(vn(qq*7.+uT*2.1),vn(qq*7.-uT*1.8+3.))-.5)*(.08+.06*rough))*smoothstep(220.,8.,ts);
+    n=normalize(mix(n,vec3(0.,1.,0.),smoothstep(80.,1400.,ts)*.75));
+    vec3 r=reflect(rd,n); r.y=abs(r.y);
+    float fr=.02+.98*pow(1.-max(dot(n,-rd),0.),5.);
+    vec3 rc=skyc(r);
+    vec2 suv=gl_FragCoord.xy/uR+vec2(n.x*.14,n.z*.05+(vn(qq*vec2(.9,3.5)+uT*.8)-.5)*.02);
+    vec4 rf=texture(uRefl,suv); float brk=smoothstep(.3,.62,vn(vec2(qq.x*.7+n.x*4.,qq.y*3.2)+uT*vec2(.3,1.1)));
+    rc=mix(rc,rf.rgb,rf.a*brk*(1.-.45*uWind));
+    vec3 body=uDeep+vec3(.03,.11,.12)*pow(clamp(p.y*.9+.45,0.,1.),2.)*(.35+.65*max(-uSun.z*.5+.5,0.));
+    col=mix(body,rc,clamp(fr,0.,1.))*(1.-.12*rough);
+    col+=uSunC*pow(max(dot(r,uSun),0.),300.)*2.6;
+    float res; float cp=caps(p.xz,ts,res);
+    float fo=cp*smoothstep(700.,90.,ts)+fleck(p.xz,ts)*smoothstep(35.,90.,ts)*smoothstep(1100.,320.,ts)*.85;
+    for(int b=0;b<3;b++) fo+=wake(p.xz,uBp[b]);
+    fo=clamp(fo,0.,1.);
+    vec3 fc=mix(vec3(.95,.965,.975),uSunC,.15)*(.66+.34*max(uSun.y*2.,0.))*(.8+.2*n.y)*(.88+.12*max(dot(n,uSun),0.));
+    col+=vec3(.02,.07,.07)*smoothstep(0.,.35,fo+res);
+    col=mix(col,fc*.92,res);
+    col=mix(col,fc,fo*.95);
+    if(uDbg>.5) col=vec3(cp,res,fo);
+    float fg=1.-exp(-ts*.0024);
+    col=mix(col,uHor+uSunC*.06*pow(max(dot(rd,uSun),0.),4.),pow(fg,1.35));
+  }
+  vec2 q2=gl_FragCoord.xy/uR;
+  col*=.74+.26*pow(16.*q2.x*q2.y*(1.-q2.x)*(1.-q2.y),.2);
+  col+=(h21(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*.025;
+  o=vec4(pow(clamp(col,0.,1.),vec3(.95)),1.);
+}`;
+
+  var BOAT_VS = COMMON + `
+in vec3 aP; in vec3 aN; in vec3 aL; in vec3 aA;
+uniform vec2 uR; uniform vec3 uCam,uCR,uCU,uCF;
+uniform vec4 uBp, uS, uK; uniform float uMir; uniform float uFoc;
+out vec3 vW; out vec3 vN; out vec3 vL; flat out float vPart; out vec2 vUV;
+vec3 rotY(vec3 p,float a,vec3 c){ vec3 r=p-c; return c+vec3(r.x*cos(a)-r.z*sin(a),r.y,r.z*cos(a)+r.x*sin(a)); }
+void main(){
+  float part=aA.x; vec3 p=aP, n=aN; vL=aP; vUV=aA.yz;
+  if(part==4.){ float th=uS.y+sign(uS.y+1e-5)*aA.z*(.1+.1*uK.y); p.x*=uS.z; n.x*=uS.z; p=rotY(p,th,vec3(0.,0.,1.0)); n=rotY(n,th,vec3(0.)); }
+  else if(part==12.){ p=rotY(p,uS.y,vec3(0.,0.,1.0)); n=rotY(n,uS.y,vec3(0.)); }
+  else if(part==5.){ p=mix(aL,p,uK.x); p.x*=uS.z; n.x*=uS.z; float th=uS.z*.14; p=rotY(p,th,vec3(0.,0.,4.95)); n=rotY(n,th,vec3(0.)); }
+  else if(part==6.||part==11.){ p=mix(aL,p,uK.y); p.x*=uS.w; n.x*=uS.w; }
+  else if(part==7.){ if(uK.y>.5) p=vec3(0.,-60.,0.); p.x*=uK.w; n.x*=uK.w; }
+  else if(part==8.){ if(uK.y<=.5) p=vec3(0.,-60.,0.); p.x*=uK.w; n.x*=uK.w; }
+  else if(part==9.){ p.z-=(1.-uK.z)*2.3; }
+  vec2 F=vec2(sin(uBp.z),cos(uBp.z)), R=vec2(F.y,-F.x);
+  float hb=sea(uBp.xy+F*4.2,4), hs=sea(uBp.xy-F*4.2,4), hp=sea(uBp.xy-R*1.6,4), hst=sea(uBp.xy+R*1.6,4);
+  float heave=(hb+hs+hp+hst)*.25, pitch=atan((hb-hs)/8.4)*.75, rl=uS.x+atan((hp-hst)/3.2)*.35;
+  p=vec3(p.x*cos(rl)+p.y*sin(rl),-p.x*sin(rl)+p.y*cos(rl),p.z); n=vec3(n.x*cos(rl)+n.y*sin(rl),-n.x*sin(rl)+n.y*cos(rl),n.z);
+  p=vec3(p.x,p.y*cos(pitch)+p.z*sin(pitch),-p.y*sin(pitch)+p.z*cos(pitch)); n=vec3(n.x,n.y*cos(pitch)+n.z*sin(pitch),-n.y*sin(pitch)+n.z*cos(pitch));
+  vec3 w=vec3(uBp.x,heave-.04,uBp.y)+vec3(R.x,0.,R.y)*p.x+vec3(0.,p.y,0.)+vec3(F.x,0.,F.y)*p.z;
+  vN=vec3(R.x,0.,R.y)*n.x+vec3(0.,n.y,0.)+vec3(F.x,0.,F.y)*n.z; vW=w; vPart=part;
+  if(uMir>.5) w.y=2.*heave-w.y;
+  vec3 v=w-uCam; float z=dot(v,uCF);
+  vec2 s=vec2(dot(v,uCR),dot(v,uCU))*uFoc;
+  gl_Position=vec4(s.x/(.5*uR.x/uR.y),s.y/.5,z*1.00012-.60007,z);
+}`;
+
+  var BOAT_FS = COMMON + `
+in vec3 vW; in vec3 vN; in vec3 vL; flat in float vPart; in vec2 vUV;
+uniform vec2 uR; uniform vec3 uCam; uniform vec3 uZen,uHor,uSunC,uDeep,uSun;
+uniform vec3 uHullC,uSailC,uKiteC,uStripe; uniform float uMir;
+out vec4 o;
+void main(){
+  if(vW.y<sea(vW.xz,4)) discard;
+  float part=vPart; vec3 V=normalize(uCam-vW), N=normalize(vN);
+  if(part==10.||part==11.){ vec3 lc=mix(vec3(.1,.1,.11),uHor,.25); float fgl=1.-exp(-length(uCam-vW)*.0024); o=vec4(pow(mix(lc,uHor,pow(fgl,1.35)*.9),vec3(.95)),1.); return; }
+  if(dot(N,V)<0.) N=-N;
+  vec3 L=uSun, base=vec3(.8); float gloss=0., trans=0.;
+  if(part==0.){ base=uHullC; gloss=.65; if(vL.y<.19&&vL.y>.06) base=uStripe; if(vL.y<=.06){ base=vec3(.05,.06,.09); gloss=.2; } }
+  else if(part==1.){ base=vec3(.74,.74,.71); if(vL.z<-1.95&&vL.z>-4.75&&abs(vL.x)<.78) base=vec3(.5,.5,.48); gloss=.1; }
+  else if(part==2.){ base=vec3(.84,.84,.82); gloss=.4; if(abs(N.y)<.7&&vL.y>.98&&vL.y<1.12&&vL.z>-1.45&&vL.z<.95) { base=vec3(.025,.03,.04); gloss=.9; } }
+  else if(part==3.||part==12.||part==9.){ base=vec3(.08,.085,.09); gloss=.35; }
+  else if(part==4.||part==5.){ base=uSailC; trans=.55; if(part==4.&&abs(fract(vUV.y*5.2)-.5)>.485) base*=.88; }
+  else if(part==6.){ base=uKiteC; if(vUV.y>.62&&vUV.y<.8) base=mix(base,vec3(.92),.85); trans=.9; }
+  else if(part==7.||part==8.){ float id=floor(vL.z*1.1+7.); float hh=h21(vec2(id,3.));
+    base=hh<.35?vec3(.04,.06,.13):hh<.6?vec3(.42,.05,.04):hh<.85?vec3(.11,.11,.12):vec3(.62,.63,.62);
+    if(fract(vUV.x)>.5) base=vec3(.55,.42,.34)*.8; }
+  float dif=max(dot(N,L),0.);
+  vec3 amb=mix(uDeep*2.+vec3(.02,.04,.05),uZen*.75+uHor*.25,N.y*.5+.5)*.9;
+  vec3 col=base*(amb+uSunC*dif*1.05);
+  if(trans>0.) col+=base*uSunC*max(dot(-N,L),0.)*trans*.6*(.6+.4*max(dot(-V,L),0.));
+  vec3 H=normalize(L+V);
+  float f=.04+.96*pow(1.-max(dot(N,V),0.),5.);
+  vec3 r=reflect(-V,N); vec3 env=mix(uHor,uZen,pow(max(r.y,0.),.55));
+  if(r.y<0.) env=uDeep*3.+uHor*.15;
+  col=mix(col,env,f*gloss*.6)+uSunC*pow(max(dot(N,H),0.),90.)*gloss*1.4;
+  float fg=1.-exp(-length(uCam-vW)*.0024);
+  col=mix(col,uHor+uSunC*.06*pow(max(dot(-V,L),0.),4.),pow(fg,1.35));
+  if(uMir<.5){ vec2 q2=gl_FragCoord.xy/uR; col*=.74+.26*pow(16.*q2.x*q2.y*(1.-q2.x)*(1.-q2.y),.2); col+=(h21(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*.025; }
+  float ra=1.; if(uMir>.5){ float hh=max(0.,vW.y-sea(vW.xz,4)); ra=exp(-hh/2.6)*.85; }
+  o=vec4(pow(clamp(col,0.,1.),vec3(.95)),ra);
+}`;
+
+  var VS_Q = '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('race3d shader: ' + gl.getShaderInfoLog(s)); return s; }
+  function prog(vs, fs) { var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('race3d link: ' + gl.getProgramInfoLog(p)); return p; }
+  var PS = prog(VS_Q, SEA_FS), PB = prog(BOAT_VS, BOAT_FS);
+  function U(p) { var o = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (var i = 0; i < n; i++) { var a = gl.getActiveUniform(p, i), nm = a.name.replace('[0]', ''); o[nm] = gl.getUniformLocation(p, nm); } return o; }
+  var US = U(PS), UB = U(PB);
+
+  // ---------- geometry (meters, leeward camber built to +x) ----------
+  var GP = [], GN = [], GL = [], GA = [], LP = [], LN = [], LL = [], LA = [];
+  function v3(a, b, c) { return [a, b, c]; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function crs(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function nrm(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function add(a, b, s) { return [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]; }
+  function vert(p, n, l, part, u, v) { GP.push(p[0], p[1], p[2]); GN.push(n[0], n[1], n[2]); GL.push(l[0], l[1], l[2]); GA.push(part, u, v); }
+  function grid(f, nu, nv, part, anc) {
+    var e = 1e-3;
+    function N(u, v) { return nrm(crs(sub(f(Math.min(1, u + e), v), f(Math.max(0, u - e), v)), sub(f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))))); }
+    for (var i = 0; i < nu; i++) for (var j = 0; j < nv; j++) {
+      var q = [[i / nu, j / nv], [(i + 1) / nu, j / nv], [(i + 1) / nu, (j + 1) / nv], [i / nu, (j + 1) / nv]];
+      [0, 1, 2, 0, 2, 3].forEach(function (k) { var u = q[k][0], v = q[k][1]; vert(f(u, v), N(u, v), anc ? anc(u, v) : [0, 0, 0], part, u, v); });
+    }
+  }
+  function box(c, s, part, rx) {
+    rx = rx || 0; var cs = Math.cos(rx), sn = Math.sin(rx);
+    function T(p) { var y = p[1] * cs - p[0] * sn, x = p[0] * cs + p[1] * sn; return [c[0] + x, c[1] + y, c[2] + p[2]]; }
+    function TN(p) { return [p[0] * cs + p[1] * sn, p[1] * cs - p[0] * sn, p[2]]; }
+    var F = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+    F.forEach(function (f) {
+      var n = f[0], a = f[1], b = f[2];
+      function P(i, j) { return T([s[0] * (n[0] + a[0] * i + b[0] * j), s[1] * (n[1] + a[1] * i + b[1] * j), s[2] * (n[2] + a[2] * i + b[2] * j)]); }
+      var q = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+      [0, 1, 2, 0, 2, 3].forEach(function (k) { vert(P(q[k][0], q[k][1]), TN(n), [0, 0, 0], part, 0, 0); });
+    });
+  }
+  function line(pts, part, anc) { for (var i = 0; i < pts.length - 1; i++) [pts[i], pts[i + 1]].forEach(function (p) { LP.push(p[0], p[1], p[2]); LN.push(0, 1, 0); var a = anc || [0, 0, 0]; LL.push(a[0], a[1], a[2]); LA.push(part, 0, 0); }); }
+
+  function hb(z) { return z > -.4 ? 1.67 * Math.pow(Math.max(0, 1 - Math.pow((z + .4) / 5.65, 2)), .62) : 1.67 - .45 * Math.pow((-.4 - z) / 4.75, 2); }
+  function ys(z) { return .8 + (z > 0 ? .24 * Math.pow(z / 5.25, 2) : .09 * Math.pow(-z / 5.15, 2)); }
+  function yk(z) { return z > 0 ? -.5 + .62 * Math.pow(z / 5.25, 2.2) : -.5 + .56 * Math.pow(-z / 5.15, 1.8); }
+  function hullPt(z, v, s) { var ph = v * Math.PI / 2, b = hb(z); return [s * b * Math.pow(Math.cos(ph), .7), ys(z) + (yk(z) - ys(z)) * Math.pow(Math.sin(ph), 1.5), z]; }
+  [1, -1].forEach(function (s) { grid(function (u, v) { return hullPt(-5.15 + 10.4 * u, v, s); }, 40, 8, 0); });
+  grid(function (u, v) { var p = hullPt(-5.15, v, 1); return [p[0] * (u * 2 - 1), p[1], -5.15 - (p[1] - .3) * .12]; }, 4, 6, 0);
+  grid(function (u, v) { var z = -5.15 + 10.4 * u, x = (v * 2 - 1) * hb(z); return [x, ys(z) + .05 * (1 - Math.pow(v * 2 - 1, 2)), z]; }, 40, 6, 1);
+  // cabin
+  function cabSide(u, v, s) { var zb = -1.9 + 3.45 * u, zt = -1.9 + 3.15 * u, wb = 1.02 - .4 * u, wt = wb - .14; var yb = ys(zb) + .02, yt = .8 + .45; return lerp([s * wb, yb, zb], [s * wt, yt, zt], v); }
+  [1, -1].forEach(function (s) { grid(function (u, v) { return cabSide(u, v, s); }, 10, 3, 2); });
+  grid(function (u, v) { var a = cabSide(u, 1, -1), b = cabSide(u, 1, 1); var p = lerp(a, b, v); p[1] += .035 * (1 - Math.pow(v * 2 - 1, 2)); return p; }, 10, 4, 2);
+  grid(function (u, v) { return lerp(cabSide(1, v, -1), cabSide(1, v, 1), u); }, 4, 2, 2);
+  grid(function (u, v) { return lerp(cabSide(0, v, -1), cabSide(0, v, 1), u); }, 4, 2, 2);
+  // mast (raked, tapered) and boom
+  function mz(y) { return 1.05 - .25 * y / 15; }
+  grid(function (u, v) { var y = .85 + 14.25 * v, a = u * Math.PI * 2, t = 1 - .45 * v; return [Math.sin(a) * .055 * t, y, mz(y) + Math.cos(a) * .09 * t]; }, 8, 12, 3);
+  box([0, 1.95, -1.3], [.06, .08, 2.3], 12);
+  box([0, .98, 6.15], [.045, .045, 1.15], 9);
+  // mainsail
+  function mainPt(u, v) { var y = 2.02 + 12.85 * v, zl = mz(y) - .08, c = 4.55 * (1 - v) + .22 + .55 * Math.sin(Math.PI * v) * (1 - .3 * v); var cam = .1 * c * Math.sin(Math.PI * Math.pow(u, .75)) * (1 - .25 * v); return [cam, y, zl - c * u]; }
+  grid(mainPt, 10, 22, 4, function (u, v) { return mainPt(0, v); });
+  // jib (non-overlapping), luff on the forestay
+  var TK = [0, 1.06, 4.95], HD = [0, 11.85, 1.12], CL = [0, 1.5, 1.35];
+  function jibPt(u, v) { var a = lerp(TK, HD, v), b = lerp(CL, HD, Math.pow(v, .95)), p = lerp(a, b, u), ch = Math.hypot(b[1] - a[1], b[2] - a[2]); p[0] += .12 * ch * Math.sin(Math.PI * Math.pow(u, .8)); return p; }
+  grid(jibPt, 8, 16, 5, function (u, v) { return lerp(TK, HD, v); });
+  // asymmetric spinnaker, tacked at the sprit
+  var KT = [0, 1.25, 7.4], KH = [0, 13.0, 1.7], KC = [4.1, 2.9, -1.3];
+  function kluff(v) { return add(lerp(KT, KH, v), [1.1, 0, 2.6], Math.sin(Math.PI * v)); }
+  function kleech(v) { return add(lerp(KC, KH, Math.pow(v, .85)), [1.5, 0, .5], Math.sin(Math.PI * v)); }
+  function kitePt(u, v) { var p = lerp(kluff(v), kleech(v), u); p = add(p, [2.5, 0, .9], Math.sin(Math.PI * u) * Math.pow(Math.sin(Math.PI * (.12 + .88 * v)), .8)); p[1] -= .6 * Math.sin(Math.PI * u) * Math.pow(1 - v, 4); return p; }
+  grid(kitePt, 14, 18, 6, function (u, v) { return kluff(v); });
+  // crew: upwind on the rail (part 7), downwind spread out (part 8); built on the +x side
+  [[-4.5, 1.3, .1], [-3.4, 1.62, .45], [-2.5, 1.66, .45], [-1.6, 1.68, .45], [-.7, 1.66, .4]].forEach(function (c) { var y = ys(c[0]) + .42; box([c[1], y, c[0]], [.18, .31, .2], 7, -c[2]); box([c[1] + .3 * Math.sin(c[2]), y + .42, c[0]], [.11, .12, .11], 7, -c[2]); });
+  [[-4.4, .95, .1], [-2.6, -1.05, .2], [-3.2, 1.3, .3], [-1.8, 1.25, .3], [1.7, .55, 0]].forEach(function (c) { var y = (c[0] > 1 ? 1.25 : ys(c[0])) + .38; box([c[1], y, c[0]], [.18, .3, .2], 8, -c[2]); box([c[1] + .3 * Math.sin(c[2]), y + .41, c[0]], [.11, .12, .11], 8, -c[2]); });
+  // mark head shading in UV.x for heads: reuse u channel
+  for (var i = 0; i < GA.length; i += 3) if (GA[i] === 7 || GA[i] === 8) { var yy = GP[i + 1]; GA[i + 1] = 0; }
+  (function () { var n = GA.length / 3, cnt = 0; for (var i = 0; i < n; i++) { var p = GA[i * 3]; if (p === 7 || p === 8) { var k = Math.floor(cnt / 36); if (k % 2 === 1) GA[i * 3 + 1] = .75; cnt++; } } })();
+  // rigging
+  line([[0, 15.05, mz(15.05)], [0, .92, -5.08]], 10);
+  line([TK, [0, 12.3, mz(12.3)]], 10);
+  [1, -1].forEach(function (s) {
+    line([[s * 1.45, .95, .7], [s * .82, 5.6, mz(5.6) - .05], [s * .5, 10, mz(10) - .03], [0, 12.3, mz(12.3)]], 10);
+    line([[s * 1.45, .95, .7], [0, 5.6, mz(5.6)]], 10);
+    var ll = []; for (var z = -4.9; z <= 4.3; z += .5) ll.push([s * (hb(z) - .06), ys(z) + .6, z]); line(ll, 10);
+  });
+  line([KC, [1.55, 1.05, -4.9]], 11, KT);
+  function vao(P, N, L, A) {
+    var o = gl.createVertexArray(); gl.bindVertexArray(o);
+    [[P, 'aP'], [N, 'aN'], [L, 'aL'], [A, 'aA']].forEach(function (d) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d[0]), gl.STATIC_DRAW); var l = gl.getAttribLocation(PB, d[1]); if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); } });
+    gl.bindVertexArray(null); return o;
+  }
+  var VB = vao(GP, GN, GL, GA), VL = vao(LP, LN, LL, LA), NB = GP.length / 3, NL = LP.length / 3;
+  var VQ = gl.createVertexArray(); gl.bindVertexArray(VQ); var qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); var ql = gl.getAttribLocation(PS, 'p'); gl.enableVertexAttribArray(ql); gl.vertexAttribPointer(ql, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+
+  // ---------- the race ----------
+  var WDA = Math.atan2(-.12, .9928), MARK = [0, 640], FIN = 40;
+  var FLEET = [
+    { x: -30, z: 0, spd: 1, wu: 70, wd: 85, hull: [.86, .87, .88], stripe: [.06, .1, .25], sail: [.9, .89, .86], kite: [.62, .07, .06] },
+    { x: 8, z: -5, spd: .988, wu: 115, wd: 50, hull: [.035, .055, .12], stripe: [.85, .86, .86], sail: [.42, .43, .45], kite: [.08, .17, .42] },
+    { x: 42, z: -9, spd: .975, wu: 45, wd: 120, hull: [.88, .88, .87], stripe: [.55, .08, .06], sail: [.9, .9, .88], kite: [.86, .66, .14] }
+  ];
+  var DT = .2, SIM = [], NS = 0;
+  function sgn(x) { return x < 0 ? -1 : 1; }
+  (function simulate() {
+    var st = FLEET.map(function (b) { return { x: b.x, z: b.z, twa: 42, tgt: 42, v: 3.2, heel: -.33, boom: -.07, ks: -1, jib: 1, kite: 0, sprit: 0, mode: 'up', last: -99, cs: 1, done: 0 }; });
+    var tanU = Math.tan(42 * D2R), tanD = Math.tan(35 * D2R);
+    for (var k = 0; k < 4200; k++) {
+      var t = k * DT, row = [];
+      st.forEach(function (s, i) {
+        var B = FLEET[i], lat = s.x - MARK[0];
+        if (s.mode === 'up') {
+          var along = MARK[1] - s.z, lay = along * tanU * .92, cor = Math.min(B.wu, lay);
+          if (t - s.last > 22 && Math.abs(s.tgt) === 42) {
+            if (s.twa > 30 && lat < -cor) { s.tgt = -42; s.last = t; }
+            else if (s.twa < -30 && lat > cor) { s.tgt = 42; s.last = t; }
+          }
+          if (along < 7) { s.mode = 'down'; s.tgt = 145; s.last = t; s.round = t; }
+        } else if (s.mode === 'down') {
+          var al = s.z - FIN, layd = al * tanD * .92, cd = Math.min(B.wd, layd);
+          if (t - s.last > 22 && t - s.round > 30) {
+            if (s.twa > 120 && s.twa < 170 && lat < -cd) { s.tgt = 215; s.last = t; }
+            else if (s.twa < -120 && s.twa > -170 && lat > cd) { s.tgt = -215; s.last = t; }
+          }
+          if (al < 0) { s.mode = 'fin'; s.tgt = s.twa > 0 ? 95 : -95; s.fin = t; }
+        }
+        var rate = (Math.abs(s.tgt) > 100 && Math.abs(s.twa) > 100 ? 14 : 9) * DT;
+        if (Math.abs(s.tgt - s.twa) <= rate) { s.twa = s.tgt; if (s.twa > 180) { s.twa -= 360; s.tgt = s.twa; } if (s.twa < -180) { s.twa += 360; s.tgt = s.twa; } }
+        else s.twa += sgn(s.tgt - s.twa) * rate;
+        var a = Math.abs(((s.twa + 540) % 360) - 180), side = -sgn(Math.sin(s.twa * D2R));
+        if (Math.abs(Math.sin(s.twa * D2R)) < .02) side = sgn(s.boom);
+        var vt = a < 25 ? 1.3 : a < 60 ? 3.45 : a < 120 ? 4.1 : s.kite > .5 ? 4.75 : 3.5;
+        if (s.mode === 'fin') vt = 2.2;
+        s.v += (vt * B.spd - s.v) * DT / 6;
+        var h = WDA - s.twa * D2R; s.x += Math.sin(h) * s.v * DT; s.z += Math.cos(h) * s.v * DT;
+        var gust = .5 + .5 * Math.sin(t * .23 + i * 2.1) * Math.sin(t * .07 + i);
+        var hm = a < 28 ? 2 : a < 60 ? 18 + 7 * gust : a < 120 ? 12 : 5 + 3 * gust;
+        s.heel += (side * hm * D2R - s.heel) * Math.min(1, DT / 1.6);
+        var bm = (a < 60 ? 4 : a < 120 ? 32 : 58) * D2R * side, db = bm - s.boom, lim = (Math.abs(db) > 1 ? 110 : 25) * D2R * DT;
+        s.boom += Math.max(-lim, Math.min(lim, db));
+        s.ks += Math.max(-1.6 * DT, Math.min(1.6 * DT, side - s.ks));
+        s.cs = Math.abs(Math.sin(s.twa * D2R)) > .05 ? sgn(Math.sin(s.twa * D2R)) : s.cs;
+        var wantK = s.mode === 'down' && a > 100 ? 1 : 0;
+        s.sprit += Math.max(-DT / 4, Math.min(DT / 4, (s.mode === 'down' && a > 80 ? 1 : wantK) - s.sprit));
+        if (s.sprit > .95 || !wantK) s.kite += Math.max(-DT / 5, Math.min(DT / 7, wantK - s.kite));
+        s.jib += Math.max(-DT / 4, Math.min(DT / 4, (s.kite > .85 ? 0 : 1) - s.jib));
+        row.push([s.x, s.z, h, s.v, s.heel, s.boom, sgn(s.boom), s.ks, s.jib, s.kite, s.sprit, s.cs]);
+        if (s.mode === 'fin' && t - s.fin > 12) s.done = 1;
+      });
+      SIM.push(row); NS++;
+      if (st.every(function (s) { return s.done; })) break;
+    }
+    FLEET.forEach(function (b, i) { b.round = st[i].round; b.fin = st[i].fin; });
+  })();
+  var TEND = (NS - 1) * DT, TR = Math.min.apply(null, FLEET.map(function (b) { return b.round; })), TF = Math.max.apply(null, FLEET.map(function (b) { return b.fin; }));
+  // chase boat: follows upwind at the fleet's speed, then backs downwind ahead of the fleet
+  var CAM = [], cz = 0, cx = 0;
+  (function () {
+    var c0 = SIM[0].reduce(function (s, r) { return s + r[1]; }, 0) / 3; cz = c0 - 150;
+    for (var k = 0; k < NS; k++) {
+      var t = k * DT, mx = 0, mzz = 0, mn = 1e9; SIM[k].forEach(function (r) { mx += r[0] / 3; mzz += r[1] / 3; mn = Math.min(mn, r[1]); });
+      var down = Math.min(1, Math.max(0, (t - TR - 4) / 26)); down = down * down * (3 - 2 * down);
+      var want = (mzz - 150) * (1 - down) + (mn - 125) * down, pz = cz;
+      cz += (want - cz) * DT / 7; cx += (mx * .55 - cx) * DT / 12; CAM.push([cx, cz, (cz - pz) / DT]);
+    }
+  })();
+
+  function sample(T) {
+    T = Math.max(0, Math.min(TEND, T)); var f = T / DT, i = Math.min(NS - 2, Math.floor(f)), a = f - i;
+    var b = SIM[i].map(function (r, j) { var s = SIM[i + 1][j]; return r.map(function (v, m) { if (m === 2) { var d = s[2] - v; d = Math.atan2(Math.sin(d), Math.cos(d)); return v + d * a; } return m === 6 || m === 11 ? (a < .5 ? v : s[m]) : v + (s[m] - v) * a; }); });
+    var c = CAM[i], c2 = CAM[i + 1]; return { boats: b, cam: [c[0] + (c2[0] - c[0]) * a, c[1] + (c2[1] - c[1]) * a, c[2]] };
+  }
+
+  // ---------- frame ----------
+  var FOC = 1.25, DBG = /dbg/.test(location.search) ? 1 : 0, scale = opt.scale || .72, RT = null, RW = 0, RH = 0, Tset = 10, t0 = performance.now(), paused = false, hold = false;
+  if (innerWidth < 700) scale = Math.min(scale, .55);
+  function resize() {
+    var d = Math.min(2, window.devicePixelRatio || 1) * scale; canvas.width = Math.round((canvas.clientWidth || innerWidth) * d); canvas.height = Math.round((canvas.clientHeight || innerHeight) * d);
+    RW = Math.max(2, canvas.width >> 1); RH = Math.max(2, canvas.height >> 1);
+    if (!RT) { RT = { tex: gl.createTexture(), fb: gl.createFramebuffer(), db: gl.createRenderbuffer() }; }
+    gl.bindTexture(gl.TEXTURE_2D, RT.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, RW, RH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, RT.db); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, RW, RH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, RT.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, RT.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, RT.db);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  resize(); addEventListener('resize', resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+  if (window.IntersectionObserver) new IntersectionObserver(function (en) { paused = !en[0].isIntersecting; }).observe(canvas);
+  var mouse = [.5, .5], sm = [.5, .5], yawS = null, lastNow = 0;
+  addEventListener('pointermove', function (e) { mouse = [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; });
+  var PAL = { zen: [.17, .4, .71], hor: [.78, .84, .89], sunC: [1, .93, .8], cloud: [.99, .98, .95], deep: [.015, .072, .125] };
+  var SUN = (function () { var v = [-.5, .4, .77], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
+  function rot(v, ax, a) { var c = Math.cos(a), s = Math.sin(a), x = v[0], y = v[1], z = v[2]; if (ax === 0) return [x, y * c - z * s, y * s + z * c]; if (ax === 1) return [x * c + z * s, y, -x * s + z * c]; return [x * c - y * s, x * s + y * c, z]; }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (paused || hold) return;
+    var t = (now - t0) / 1000 + 30, S = sample(Tset), C = S.cam;
+    sm[0] += (mouse[0] - sm[0]) * .03; sm[1] += (mouse[1] - sm[1]) * .03;
+    var mx = 0, mzz = 0; S.boats.forEach(function (r) { mx += r[0] / 3; mzz += r[1] / 3; });
+    var portrait = canvas.clientHeight > canvas.clientWidth, shift = portrait ? 0 : .2; FOC = portrait ? .55 : 1.25;
+    var aim = Math.atan2(mx - C[0], mzz - C[1]) - shift;
+    var fdt = Math.min(.25, (now - (lastNow || now)) / 1000); lastNow = now; yawS = yawS == null ? aim : yawS + (aim - yawS) * Math.min(1, fdt * 1.3);
+    var yaw = yawS + (sm[0] - .5) * .1, pitch = .045 + (sm[1] - .5) * .03 + Math.sin(t * .83) * .012, roll = Math.sin(t * .61) * .018 + Math.sin(t * 1.37) * .006;
+    var F = rot(rot([0, 0, 1], 0, pitch), 1, yaw), R = rot(rot(rot([1, 0, 0], 2, roll), 0, pitch), 1, yaw), Up = rot(rot(rot([0, 1, 0], 2, roll), 0, pitch), 1, yaw);
+    var cam = [0, 2.8 + .22 * Math.sin(t * .9) + .08 * Math.sin(t * 1.9), 0];
+    var off = [C[0], C[1] + C[2] * 0];
+    var bps = S.boats.map(function (r) { return [r[0] - off[0], r[1] - off[1], r[2], r[3]]; });
+    // reflection pass
+    gl.bindFramebuffer(gl.FRAMEBUFFER, RT.fb); gl.viewport(0, 0, RW, RH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); drawBoats(S, bps, t, off, cam, F, R, Up, 1, RW, RH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.DEPTH_TEST); gl.useProgram(PS); gl.bindVertexArray(VQ);
+    gl.uniform2f(US.uR, canvas.width, canvas.height); gl.uniform1f(US.uT, t); gl.uniform2f(US.uOff, off[0], off[1]); gl.uniform1f(US.uWind, 1); gl.uniform1f(US.uDbg, DBG); gl.uniform1f(US.uFoc, FOC);
+    gl.uniform3fv(US.uCam, cam); gl.uniform3fv(US.uCR, R); gl.uniform3fv(US.uCU, Up); gl.uniform3fv(US.uCF, F);
+    gl.uniform3fv(US.uZen, PAL.zen); gl.uniform3fv(US.uHor, PAL.hor); gl.uniform3fv(US.uSunC, PAL.sunC); gl.uniform3fv(US.uCloud, PAL.cloud); gl.uniform3fv(US.uDeep, PAL.deep); gl.uniform3fv(US.uSun, SUN);
+    gl.uniform4fv(US.uBp, new Float32Array([].concat.apply([], bps)));
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RT.tex); gl.uniform1i(US.uRefl, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+    drawBoats(S, bps, t, off, cam, F, R, Up, 0, canvas.width, canvas.height);
+  }
+  function drawBoats(S, bps, t, off, cam, F, R, Up, mir, w, h) {
+    gl.useProgram(PB);
+    gl.uniform2f(UB.uR, w, h); gl.uniform1f(UB.uT, t); gl.uniform2f(UB.uOff, off[0], off[1]); gl.uniform1f(UB.uWind, 1); gl.uniform1f(UB.uMir, mir); gl.uniform1f(UB.uFoc, FOC);
+    gl.uniform3fv(UB.uCam, cam); gl.uniform3fv(UB.uCR, R); gl.uniform3fv(UB.uCU, Up); gl.uniform3fv(UB.uCF, F);
+    gl.uniform3fv(UB.uZen, PAL.zen); gl.uniform3fv(UB.uHor, PAL.hor); gl.uniform3fv(UB.uSunC, PAL.sunC); gl.uniform3fv(UB.uDeep, PAL.deep); gl.uniform3fv(UB.uSun, SUN);
+    S.boats.forEach(function (r, i) {
+      var B = FLEET[i];
+      gl.uniform4f(UB.uBp, bps[i][0], bps[i][1], r[2], r[3]);
+      gl.uniform4f(UB.uS, r[4], r[5], r[6], r[7]); gl.uniform4f(UB.uK, r[8], r[9], r[10], r[11]);
+      gl.uniform3fv(UB.uHullC, B.hull); gl.uniform3fv(UB.uStripe, B.stripe); gl.uniform3fv(UB.uSailC, B.sail); gl.uniform3fv(UB.uKiteC, B.kite);
+      gl.bindVertexArray(VB); gl.drawArrays(gl.TRIANGLES, 0, NB);
+      gl.bindVertexArray(VL); gl.drawArrays(gl.LINES, 0, NL);
+    });
+    gl.bindVertexArray(null);
+  }
+  requestAnimationFrame(frame);
+  return {
+    setT: function (v) { Tset = v; }, dur: TEND, round: TR, finish: TF,
+    setPaused: function (v) { hold = v; },
+    keys: function () { return [6, TR * .22, TR * .5, TR * .8, TR + 22, TR + (TF - TR) * .55, TF - 6]; },
+    sample: sample, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
+  };
+};
