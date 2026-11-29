@@ -77,21 +77,21 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 <script>
 var el = BO.el;
 var CH = [
-  { id: 'intro', when: 'San Francisco', rail: 'Bo Yu', h: 'Bo Yu', p: 'I build Isoform, an open-source personal AI. It lives on your computer and works ahead of you. I have been writing software for twenty years.', idx: true },
+  { id: 'intro', when: 'Founder and CEO, Isoform', rail: 'Bo Yu', h: 'Bo Yu', p: 'I build Isoform, an open-source personal AI. It lives on your computer and works ahead of you. I have been writing software for twenty years.', idx: true },
   { id: 'building', when: 'Now', rail: 'Building', h: 'Building', items: [
     ['Isoform', 'Open-source personal AI for your Mac. It learns how you work and does the next thing before you ask.', 'https://isoform.ai', 'isoform.ai'],
     ['Doomscroll', 'Your feed, remembered. An iPhone app that keeps the posts you paused on across six apps.', 'https://usedoomscroll.com', 'usedoomscroll.com'],
     ['Isoform on GitHub', 'The source, in the open.', 'https://github.com/yubozhao/isoform', 'github.com'] ] },
-  { id: 'writing', when: 'Think in Public', rail: 'Writing', h: 'Writing', p: 'Essays on AI, software and pricing.', posts: [
+  { id: 'writing', when: 'Think in Public, on Substack', rail: 'Writing', h: 'Writing', p: 'Essays on AI, software and pricing.', posts: [
     ['Polio, Bloatware, and Vibe Coding, Nineteen Months Later', 'People changed faster than software.', 'https://bozhao.substack.com/p/polio-bloatware-and-vibe-coding-nineteen', 'Nov 2026'],
     ['The Session Is the Unit of Work', 'What rebuilding Manus with Manus says about my own week.', 'https://bozhao.substack.com/p/the-session-is-the-unit-of-work', 'Oct 2026'],
     ['The Forward-Deployed Engineer Was a Patch', 'Isoform was always a product company.', 'https://bozhao.substack.com/p/the-forward-deployed-engineer-was', 'Oct 2026'],
     ['A Self-Portrait That Goes to Work', 'Everyone deserves an agentic version of themselves.', 'https://bozhao.substack.com/p/a-self-portrait-that-goes-to-work', 'Oct 2026'],
     ['The Case for Building Less', 'Agents change what is worth building yourself.', 'https://bozhao.substack.com/p/the-case-for-building-less', 'Oct 2026'] ], all: ['All writing', 'https://bozhao.substack.com/archive'] },
-  { id: 'services', when: 'Isoform, first two years', rail: 'Services', h: 'Software in days, not months', p: 'For its first two years, Isoform sold the product as a service. We built custom software for mid-market companies owned by private equity firms. Agents wrote the code and our engineers checked it.', num: [['12\u00a0weeks\u00a0→ 7\u00a0days', 'A project that usually takes a software team three months, we delivered in about a week and a half.'], ['Half the engineers', 'Clients needed half as many engineers, or fewer, to ship the same work.']] },
-  { id: 'bentoml', when: 'Co-founder, seven years', rail: 'BentoML', h: 'BentoML', p: 'I co-founded BentoML and ran it for seven years. Open-source model serving, backed by Samsung Next, acquired by Modular in 2026.', num: [['Thousands of companies', 'used BentoML to run their AI models in production.'], ['4× in one year', 'Our open-source community grew four times over in a single year.']], go: ['github.com/bentoml', 'https://github.com/bentoml/BentoML'] },
-  { id: 'earlier', when: 'Before that', rail: 'Earlier', h: 'Where it started', p: 'Born in Beijing, raised in Louisiana. I left college after my second year to build the first iPhone app for fans inside a sports stadium. Then Axiom, a search engine made of your friends’ posts.', num: [['70% of the stadium', 'More than seven in ten fans at the game used the app.']] },
-  { id: 'contact', when: 'Elsewhere', rail: 'Contact', h: 'Say hello', p: 'On the weekend I sail bow on a J/105 on San Francisco Bay.', contact: true }
+  { id: 'clients', when: 'Isoform, first two years', rail: 'Client work', h: 'Software in days, not months', p: 'For its first two years, Isoform sold the product as a service. We built custom software for mid-market companies owned by private equity firms. Agents wrote the code and our engineers checked it.', num: [['12\u00a0weeks\u00a0→ 7\u00a0days', 'A project that usually takes a software team three months, we delivered in about a week and a half.'], ['Half the engineers', 'Clients needed half as many engineers, or fewer, to ship the same work.']] },
+  { id: 'bentoml', when: 'Co-founder, seven years', rail: 'BentoML', h: 'BentoML', p: 'I co-founded BentoML and ran it for seven years. It is open-source software for running AI models in production. Samsung Next backed it, and Modular acquired it in 2026.', num: [['Thousands of companies', 'used BentoML to run their AI models in production.'], ['4× in one year', 'Our open-source community grew four times over in a single year.']], go: ['github.com/bentoml', 'https://github.com/bentoml/BentoML'] },
+  { id: 'first', when: 'Before that', rail: 'First apps', h: 'Where it started', p: 'Born in Beijing, raised in Louisiana. I left college after my second year to build the first iPhone app for fans inside a sports stadium. Then Axiom, a search engine made of your friends’ posts.', num: [['70% of the stadium', 'More than seven in ten fans at the game used the app.']] },
+  { id: 'contact', when: 'Contact', rail: 'Contact', h: 'Find me', p: 'On the weekend I sail bow on a J/105 on San Francisco Bay.', contact: true }
 ];
 var root = document.getElementById('chapters'), rail = document.getElementById('rail');
 CH.forEach(function (c, i) {
@@ -101,7 +101,7 @@ CH.forEach(function (c, i) {
   if (c.p) k.push(el('p', { 'class': 'in', text: c.p }));
   if (c.num) { var n = el('div', { 'class': 'num in' }); c.num.forEach(function (x) { n.appendChild(el('div', {}, [el('b', { text: x[0] }), el('span', { text: x[1] })])); }); k.push(n); }
   if (c.items) { var it = el('div', { 'class': 'items in' }); c.items.forEach(function (x) { it.appendChild(el('a', { href: x[2] }, [el('b', { text: x[0] }), el('i', { text: x[3] + ' ↗' }), el('span', { text: x[1] })])); }); k.push(it); }
-  if (c.posts) { var ps = el('div', { 'class': 'items posts in' }); c.posts.forEach(function (x) { ps.appendChild(el('a', { href: x[2] }, [el('b', { text: x[0] }), el('i', { text: x[3] }), el('span', { text: x[1] })])); }); ps.appendChild(el('a', { 'class': 'all', href: c.all[1] }, [el('b', { text: c.all[0] }), el('i', { text: '→' })])); k.push(ps); }
+  if (c.posts) { var ps = el('div', { 'class': 'items posts in', id: 'posts' }); c.posts.forEach(function (x) { ps.appendChild(el('a', { href: x[2] }, [el('b', { text: x[0] }), el('i', { text: x[3] }), el('span', { text: x[1] })])); }); ps.appendChild(el('a', { 'class': 'all', href: c.all[1] }, [el('b', { text: c.all[0] }), el('i', { text: '→' })])); k.push(ps); }
   if (c.go) k.push(el('a', { 'class': 'go in', href: c.go[1], text: c.go[0] + ' →' }));
   if (c.idx) { var x = el('div', { 'class': 'idx in' }); CH.slice(1).forEach(function (o) { var lead = ''; x.appendChild(el('a', { href: '#' + o.id }, [el('span', { text: o.rail }), el('span', { text: lead || '' })])); }); k.push(x); }
   if (c.essays) { var e = el('div', { 'class': 'essays in' }); BO.essays.slice(0, c.essays).forEach(function (w) { e.appendChild(el('a', { href: BO.sub }, [el('b', { text: w[0] }), el('i', { text: w[1] })])); }); e.appendChild(el('a', { href: BO.sub }, [el('b', { text: 'All essays' }), el('i', { text: BO.essays.length + ' →' })])); k.push(e); }
@@ -113,6 +113,12 @@ var race = Race3D(document.getElementById('sea'), { scale: .72 }), KEYS = race ?
 var secs = document.querySelectorAll('.ch'), links = rail.querySelectorAll('a');
 function onScroll() { var c = scrollY + innerHeight / 2, f = 0; secs.forEach(function (s, i) { var top = s.offsetTop, hgt = s.offsetHeight; if (c >= top) f = i + Math.min(1, (c - top) / hgt) - .5; }); target = Math.max(0, Math.min(secs.length - 1, f)); idle = 0; }
 addEventListener('scroll', onScroll, { passive: true }); onScroll(); prog = target;
+// Writing stays current: posts.json is refreshed from the Substack feed by a scheduled GitHub job.
+fetch('posts.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+  if (!d || !d.posts || !d.posts.length) return; var box = document.getElementById('posts'); if (!box) return;
+  var all = box.querySelector('a.all'); box.querySelectorAll('a:not(.all)').forEach(function (a) { a.remove(); });
+  d.posts.slice(0, 5).forEach(function (x) { box.insertBefore(el('a', { href: x.url }, [el('b', { text: x.title }), el('i', { text: x.date }), el('span', { text: x.line })]), all); });
+}).catch(function () {});
 // Liquid glass: the highlight follows the pointer, like light moving across glass.
 addEventListener('pointermove', function (e) { document.querySelectorAll('.box').forEach(function (b) { var r = b.getBoundingClientRect(); b.style.setProperty('--lx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); b.style.setProperty('--ly', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }); }, { passive: true });
 // Lens: in Chromium the glass edge bends what is behind it (an SVG displacement map per panel). Safari keeps the clear glass.

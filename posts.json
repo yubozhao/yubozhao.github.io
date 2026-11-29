@@ -1,0 +1,62 @@
+{
+ "source": "https://bozhao.substack.com/feed",
+ "count": 8,
+ "posts": [
+  {
+   "title": "Polio, Bloatware, and Vibe Coding, Nineteen Months Later",
+   "url": "https://bozhao.substack.com/p/polio-bloatware-and-vibe-coding-nineteen",
+   "date": "Nov 2026",
+   "iso": "2026-11-06",
+   "line": "People changed faster than software."
+  },
+  {
+   "title": "The Session Is the Unit of Work",
+   "url": "https://bozhao.substack.com/p/the-session-is-the-unit-of-work",
+   "date": "Oct 2026",
+   "iso": "2026-10-29T21:43",
+   "line": "What rebuilding Manus with Manus says about my own week."
+  },
+  {
+   "title": "The Forward-Deployed Engineer Was a Patch",
+   "url": "https://bozhao.substack.com/p/the-forward-deployed-engineer-was",
+   "date": "Oct 2026",
+   "iso": "2026-10-29T20:34",
+   "line": "Isoform was always a product company."
+  },
+  {
+   "title": "A Self-Portrait That Goes to Work",
+   "url": "https://bozhao.substack.com/p/a-self-portrait-that-goes-to-work",
+   "date": "Oct 2026",
+   "iso": "2026-10-29T20:14",
+   "line": "Everyone deserves an agentic version of themselves."
+  },
+  {
+   "title": "The Case for Building Less",
+   "url": "https://bozhao.substack.com/p/the-case-for-building-less",
+   "date": "Oct 2026",
+   "iso": "2026-10-16",
+   "line": "Coding agents make software easier to build."
+  },
+  {
+   "title": "Who killed Davey Moore?",
+   "url": "https://bozhao.substack.com/p/who-killed-davey-moore",
+   "date": "Mar 2026",
+   "iso": "2026-03-09",
+   "line": "When AI writes the code, who owns the consequences?"
+  },
+  {
+   "title": "Fahrenheit 451",
+   "url": "https://bozhao.substack.com/p/fahrenheit-451",
+   "date": "Nov 2025",
+   "iso": "2025-11-05",
+   "line": "How to price in a token usage world."
+  },
+  {
+   "title": "Misunderstood and Misaligned",
+   "url": "https://bozhao.substack.com/p/misunderstood-and-misaligned",
+   "date": "Oct 2025",
+   "iso": "2025-10-04",
+   "line": "What LLM needs isn't a better model."
+  }
+ ]
+}
