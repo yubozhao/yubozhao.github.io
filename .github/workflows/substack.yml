@@ -1,5 +1,7 @@
 name: Refresh writing from Substack
 on:
+  schedule:
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 permissions:
   contents: write
