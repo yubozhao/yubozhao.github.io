@@ -513,17 +513,24 @@ void main(){
       // when the boats spread wider than the window, the chase boat drops back until they fit
       function brg(o, c) { var d = Math.atan2(o[1][0] - c[0], o[1][1] - c[1]) - b0; return Math.atan2(Math.sin(d), Math.cos(d)); }
       function span(st, c) { var lo = 1e9, hi = -1e9; st.forEach(function (o) { var d = brg(o, c); lo = Math.min(lo, d); hi = Math.max(hi, d); }); return [lo, hi]; }
-      // stragglers may sit behind the glass; drop the boats furthest back until the rest fit (keep at least three)
-      set = set.slice(); while (set.length > 3) { var sp0 = span(set, C); if (sp0[1] - sp0[0] <= (wr - wl) * .95) break; set.pop(); }
+      // when the fleet splits across the course it cannot all fit: frame the biggest group that does
+      // (the leader's group on a tie) and let the rest sail behind the glass, instead of zooming out
+      set = set.slice(); var sp0 = span(set, C), W0 = (wr - wl) * .95, leadIn = true;
+      if (sp0[1] - sp0[0] > W0 && set.length > 3) {
+        var bb = set.map(function (o, j) { return [brg(o, C), j]; }).sort(function (p, q) { return p[0] - q[0]; }), best = null, bs = -1;
+        for (var i0 = 0; i0 < bb.length; i0++) { var j0 = i0, rk = 0, hasL = false; while (j0 < bb.length && bb[j0][0] - bb[i0][0] <= W0) { rk += bb[j0][1]; if (bb[j0][1] === 0) hasL = true; j0++; }
+          var cnt = j0 - i0, sc = cnt + (hasL ? .6 : 0) - rk / cnt * .04; if (sc > bs) { bs = sc; best = bb.slice(i0, j0); leadIn = hasL; } }
+        var keep = {}; best.forEach(function (x) { keep[x[1]] = 1; }); set = set.filter(function (o, j) { return keep[j]; });
+      }
       var sx = 0, sz = 0, pl = 1e9, pr = -1e9; set.forEach(function (o) { sx += o[1][0] / set.length; sz += o[1][1] / set.length; var d = brg(o, C); pl = Math.min(pl, d); pr = Math.max(pr, d); });
-      var D = Math.hypot(sx - C[0], sz - C[1]) || 1, win = (wr - wl) * .95, back = pr - pl > win ? Math.min(Tset > TR + 20 ? 70 * (1 - hero(Tset)) : 220, D * ((pr - pl) / win - 1)) : 0, fd = Math.min(.25, (now - (lastNow || now)) / 1000);
+      var D = Math.hypot(sx - C[0], sz - C[1]) || 1, win = (wr - wl) * .95, back = pr - pl > win ? Math.min(Tset > TR + 20 ? 70 * (1 - hero(Tset)) : 50, D * ((pr - pl) / win - 1)) : 0, fd = Math.min(.25, (now - (lastNow || now)) / 1000);
       backS += (back - backS) * Math.min(1, fd * .7);
       C = [C[0] - (sx - C[0]) / D * backS, C[1] - (sz - C[1]) / D * backS, C[2], C[3], C[4]]; b0 = Math.atan2(mx - C[0], mzz - C[1]);
       set.forEach(function (o) { var d = Math.atan2(o[1][0] - C[0], o[1][1] - C[1]) - b0; d = Math.atan2(Math.sin(d), Math.cos(d)); bl = Math.min(bl, d); br = Math.max(br, d); });
       // centre the set in the window; if it is wider than the window, keep the leader in view
       aim = br - bl <= wr - wl ? b0 + (bl + br) / 2 - (wl + wr) / 2 : b0 + br - wr;
       var dl = Math.atan2(ord[0][1][0] - C[0], ord[0][1][1] - C[1]) - aim; dl = Math.atan2(Math.sin(dl), Math.cos(dl));
-      if (dl < wl) aim -= wl - dl; else if (dl > wr) aim += dl - wr;
+      if (leadIn) { if (dl < wl) aim -= wl - dl; else if (dl > wr) aim += dl - wr; }
     }
     var fdt = Math.min(.5, (now - (lastNow || now)) / 1000); lastNow = now; yawS = yawS == null ? aim : yawS + (aim - yawS) * Math.min(1, fdt * (NF > 3 ? 2 : 1.3));
     var yaw = yawS + (sm[0] - .5) * .1, pitch = .045 + (portrait ? (opt.pp == null ? .3 : opt.pp) : 0) + (sm[1] - .5) * .03 + Math.sin(t * .83) * .012, roll = Math.sin(t * .61) * .018 + Math.sin(t * 1.37) * .006;
