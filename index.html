@@ -6,6 +6,7 @@
 <title>Bo Yu</title>
 <meta name="description" content="Bo Yu builds Isoform, an open-source personal AI. Before that, BentoML. Writing at Think in Public.">
 <meta property="og:title" content="Bo Yu"><meta property="og:description" content="I build Isoform, an open-source personal AI. It lives on your computer and works ahead of you."><meta property="og:image" content="https://yubozhao.github.io/og.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1a2c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b1a2c%27/%3E%3Cpath d=%27M33 10v34H15z%27 fill=%27%23f1efe8%27/%3E%3Cpath d=%27M36 16l13 28H36z%27 fill=%27%23f1efe8%27 opacity=%27.8%27/%3E%3Cpath d=%27M12 48h40l-5 6H17z%27 fill=%27%23f1efe8%27/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <script src="data.js"></script>
 <script src="race3d.js"></script>
@@ -38,6 +39,10 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 .box::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(420px 260px at var(--lx,18%) var(--ly,0%),rgba(255,255,255,.1),rgba(255,255,255,0) 70%);pointer-events:none;transition:background-position .3s}
 .box>:first-child{margin-top:0}
 .clock{font-size:12px!important;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)!important;margin-top:28px!important}
+.idx{display:none}#toc{display:none}
+#sheet{position:fixed;z-index:6;left:12px;right:12px;top:64px;display:none;flex-direction:column;padding:10px 20px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,0) 45%),rgba(10,22,40,.35);-webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 20px 50px -20px rgba(2,8,18,.5)}
+#sheet.open{display:flex}#sheet a{padding:13px 0;border-bottom:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none;font-size:15px}#sheet a:last-child{border-bottom:0}
+#phase{position:fixed;z-index:3;right:clamp(14px,2.4vw,32px);bottom:22px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.78);text-shadow:0 1px 10px rgba(3,8,16,.6);transition:opacity .6s}
 .items{display:flex;flex-direction:column;margin-top:22px;border-top:1px solid rgba(255,255,255,.22)}
 .items a{display:grid;grid-template-columns:1fr auto;column-gap:18px;row-gap:3px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none}
 .items a b{font:400 clamp(17px,1.45vw,20px)/1.3 'Cormorant Garamond',Georgia,serif;font-weight:500}
@@ -53,7 +58,7 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 .ch .num b{display:block;font:500 clamp(24px,2.3vw,32px)/1.12 'Cormorant Garamond',Georgia,serif;margin-bottom:6px}
 .ch .num span{display:block;margin-top:6px;font-size:13px;line-height:1.45;color:rgba(255,255,255,.86)}
 .ch a.go{display:inline-block;margin-top:22px;padding:12px 0;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
-.idx{margin-top:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;max-width:640px}
+.idx{margin-top:32px;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;max-width:640px}
 .idx a{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.3);text-decoration:none;font-size:13px}
 .idx a span:last-child{color:rgba(255,255,255,.72)}
 .essays{margin-top:20px;max-width:620px}
@@ -66,33 +71,35 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 .ch.seen .in{opacity:1;transform:none}
 .ch .box{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}.ch.seen .box{opacity:1;transform:none}
 .ch.seen .in:nth-child(2){transition-delay:.08s}.ch.seen .in:nth-child(3){transition-delay:.16s}.ch.seen .in:nth-child(4){transition-delay:.24s}
-@media (max-width:700px){.bar .city{display:none}.bar button{margin-left:0}.ch{padding-left:12px;padding-right:12px}.box{border-radius:26px;padding:22px 20px 24px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%),rgba(10,22,40,.14);-webkit-backdrop-filter:blur(8px) saturate(1.7) brightness(1.02);backdrop-filter:blur(8px) saturate(1.7) brightness(1.02)}.rail{display:none}.scrim{background:linear-gradient(rgba(3,6,12,.1),rgba(3,6,12,.55))}.idx{grid-template-columns:1fr}.ch{justify-content:flex-end;padding-bottom:64px}}
+@media (max-width:700px){.idx{display:grid}#toc{display:inline-block;margin-left:8px}#phase{left:20px;right:auto;bottom:14px}.bar .city{display:none}.bar button{margin-left:0}.ch{padding-left:12px;padding-right:12px}.box{border-radius:26px;padding:22px 20px 24px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%),rgba(10,22,40,.14);-webkit-backdrop-filter:blur(8px) saturate(1.7) brightness(1.02);backdrop-filter:blur(8px) saturate(1.7) brightness(1.02)}.rail{display:none}.scrim{background:linear-gradient(rgba(3,6,12,.1),rgba(3,6,12,.55))}.idx{grid-template-columns:1fr}.ch{justify-content:flex-end;padding-bottom:64px}}
 </style>
 </head>
 <body>
 <canvas id="sea" role="img" aria-label="Three J/105s racing upwind and down on a windy San Francisco Bay"></canvas>
 <div class="scrim"></div>
-<div class="bar"><b>Bo Yu</b><span><span class="city">San Francisco</span><button id="play" aria-pressed="false">Watch the race</button></span></div>
+<div class="bar"><b>Bo Yu</b><span><span class="city">San Francisco</span><button id="play" aria-pressed="false">Watch the race</button><button id="toc" aria-expanded="false">Contents</button></span></div>
+<nav id="sheet" aria-label="Contents"></nav>
+<div id="phase" aria-live="polite"></div>
 <nav class="rail" id="rail" aria-label="Chapters"></nav>
 <div id="chapters"></div>
 <script>
 var el = BO.el;
 var CH = [
-  { id: 'intro', when: 'Founder and CEO, Isoform', rail: 'Bo Yu', h: 'Bo Yu', p: 'I build software that does the work before you ask. Right now that is Isoform, an open-source personal AI that lives on your computer. I have been writing software for twenty years.', idx: true },
-  { id: 'opensource', when: 'Now', rail: 'Open source', h: 'Open source', items: [
-    ['Isoform', 'Personal AI for your Mac. It learns how you work and does the next thing before you ask.', 'https://github.com/yubozhao/isoform', 'github.com/yubozhao/isoform'],
-    ['BentoML', 'Run any AI model in production. Thousands of companies use it.', 'https://github.com/bentoml/BentoML', 'github.com/bentoml'],
-    ['Doomscroll', 'A side project. Your feed, remembered: an iPhone app that keeps the posts you paused on.', 'https://usedoomscroll.com', 'usedoomscroll.com'] ] },
+  { id: 'intro', when: 'Engineer and founder', rail: 'Bo Yu', h: 'Bo Yu', p: 'For twenty years I have built tools that make software faster to build. Now I am building Isoform, an open-source personal AI that lives on your computer and works ahead of you.', idx: true },
+  { id: 'building', when: 'Now', rail: 'Building', h: 'Building', items: [
+    ['Isoform', 'Personal AI for your Mac. It learns how you work and does the next thing before you ask.', 'https://github.com/yubozhao/isoform', 'Open source'],
+    ['Doomscroll', 'Your feed, remembered. An iPhone app that keeps the posts you paused on.', 'https://usedoomscroll.com', 'iPhone app'],
+    ['BentoML', 'The open-source platform for running AI models in production. More below.', 'https://github.com/bentoml/BentoML', 'Open source'] ] },
   { id: 'writing', when: 'Think in Public, on Substack', rail: 'Writing', h: 'Writing', p: 'Essays on AI, software and pricing.', posts: [
     ['Polio, Bloatware, and Vibe Coding, Nineteen Months Later', 'People changed faster than software.', 'https://bozhao.substack.com/p/polio-bloatware-and-vibe-coding-nineteen', 'Nov 2026'],
     ['The Session Is the Unit of Work', 'What rebuilding Manus with Manus says about my own week.', 'https://bozhao.substack.com/p/the-session-is-the-unit-of-work', 'Oct 2026'],
     ['The Forward-Deployed Engineer Was a Patch', 'Isoform was always a product company.', 'https://bozhao.substack.com/p/the-forward-deployed-engineer-was', 'Oct 2026'],
     ['A Self-Portrait That Goes to Work', 'Everyone deserves an agentic version of themselves.', 'https://bozhao.substack.com/p/a-self-portrait-that-goes-to-work', 'Oct 2026'],
     ['The Case for Building Less', 'Agents change what is worth building yourself.', 'https://bozhao.substack.com/p/the-case-for-building-less', 'Oct 2026'] ], all: ['All writing', 'https://bozhao.substack.com/archive'] },
-  { id: 'clients', when: 'Isoform, first two years', rail: 'Client work', h: 'Software in days, not months', p: 'For its first two years, Isoform sold the product as a service to mid-market companies owned by private equity firms. Agents wrote the code and our engineers checked it. Work that usually takes a software team three months, we delivered in about a week and a half, with half the engineers.' },
-  { id: 'bentoml', when: 'Co-founder, seven years', rail: 'BentoML', h: 'BentoML', p: 'I co-founded BentoML and ran it for seven years. It is open-source software for running AI models in production, and thousands of companies use it. Samsung Next backed it, and Modular acquired it in 2026.', go: ['github.com/bentoml', 'https://github.com/bentoml/BentoML'] },
-  { id: 'first', when: 'Before that', rail: 'First apps', h: 'Where it started', p: 'Born in Beijing, raised in Louisiana. I left college after my second year to build the first iPhone app for fans inside a sports stadium, and more than seven in ten fans at the game used it. Then Axiom, a search engine made of your friends’ posts.' },
-  { id: 'contact', when: 'Contact', rail: 'Contact', h: 'Find me', p: 'On the weekend I sail bow on a J/105 on San Francisco Bay.', contact: true }
+  { id: 'clients', when: 'Isoform, first two years', rail: 'Client work', h: 'Software in days, not months', p: 'Isoform started by selling the product as a service to mid-market companies owned by private equity firms. Agents wrote the code and our engineers checked it. One integration between a billing platform and a large software marketplace shipped in five days. Work that usually takes a software team three months, we delivered in about a week and a half, with half the engineers.' },
+  { id: 'bentoml', when: 'Co-founder, seven years', rail: 'BentoML', h: 'BentoML', p: 'I co-founded BentoML and ran it for seven years with a team of about twenty. We built the open-source standard for turning a trained model into a production service, and thousands of companies run their AI on it. Samsung Next backed us, and Modular acquired the company in 2026.', go: ['github.com/bentoml', 'https://github.com/bentoml/BentoML'] },
+  { id: 'first', when: 'Before that', rail: 'First apps', h: 'Where it started', p: 'Born in Beijing, raised in Louisiana. I left college after my second year to start my first company: the first iPhone app for fans inside a sports stadium. More than seven in ten fans at the game used it. Then Axiom, a search engine built from your friends’ posts.' },
+  { id: 'contact', when: 'Contact', rail: 'Contact', h: 'Say hello', p: 'Building something with AI, or racing on the Bay? Message me on X. On the weekend I sail bow on a J/105.', contact: true, dm: ['Message me on X', 'https://x.com/bozhao'] }
 ];
 var root = document.getElementById('chapters'), rail = document.getElementById('rail');
 CH.forEach(function (c, i) {
@@ -106,11 +113,11 @@ CH.forEach(function (c, i) {
   if (c.go) k.push(el('a', { 'class': 'go in', href: c.go[1], text: c.go[0] + ' →' }));
   if (c.idx) { var x = el('div', { 'class': 'idx in' }); CH.slice(1).forEach(function (o) { var lead = ''; x.appendChild(el('a', { href: '#' + o.id }, [el('span', { text: o.rail }), el('span', { text: lead || '' })])); }); k.push(x); }
   if (c.essays) { var e = el('div', { 'class': 'essays in' }); BO.essays.slice(0, c.essays).forEach(function (w) { e.appendChild(el('a', { href: BO.sub }, [el('b', { text: w[0] }), el('i', { text: w[1] })])); }); e.appendChild(el('a', { href: BO.sub }, [el('b', { text: 'All essays' }), el('i', { text: BO.essays.length + ' →' })])); k.push(e); }
-  if (c.contact) { if (BO.mail) k.push(el('a', { 'class': 'mail in', href: 'mailto:' + BO.mail, text: BO.mail })); var l = el('div', { 'class': 'links in' }); BO.links.slice(1).concat([['Substack', '', BO.sub]]).forEach(function (o) { l.appendChild(el('a', { href: o[2], text: o[0] })); }); k.push(l); k.push(el('p', { 'class': 'clock in', id: 'sfclock' })); }
+  if (c.contact) { if (c.dm) k.push(el('a', { 'class': 'mail in', href: c.dm[1], text: c.dm[0] + ' →' })); if (BO.mail) k.push(el('a', { 'class': 'mail in', href: 'mailto:' + BO.mail, text: BO.mail })); var l = el('div', { 'class': 'links in' }); BO.links.slice(1).concat([['Substack', '', BO.sub]]).forEach(function (o) { l.appendChild(el('a', { href: o[2], text: o[0] })); }); k.push(l); k.push(el('p', { 'class': 'clock in', id: 'sfclock' })); }
   var bx = el('div', { 'class': 'box' }); k.forEach(function (n) { bx.appendChild(n); }); s.appendChild(bx); root.appendChild(s);
   rail.appendChild(el('a', { href: '#' + c.id }, [el('span', { text: c.rail }), el('i')]));
 });
-var race = Race3D(document.getElementById('sea'), { scale: .72 }), KEYS = race ? race.keys() : [0], prog = 0, target = 0, T = KEYS[0], idle = 0, last = performance.now();
+var race = Race3D(document.getElementById('sea'), { scale: .72 }); if (race && matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(function () { race.setPaused(true); }, 1200); race = race, KEYS = race ? race.keys() : [0], prog = 0, target = 0, T = KEYS[0], idle = 0, last = performance.now();
 var secs = document.querySelectorAll('.ch'), links = rail.querySelectorAll('a');
 function onScroll() { var c = scrollY + innerHeight / 2, f = 0; secs.forEach(function (s, i) { var top = s.offsetTop, hgt = s.offsetHeight; if (c >= top) f = i + Math.min(1, (c - top) / hgt) - .5; }); target = Math.max(0, Math.min(secs.length - 1, f)); idle = 0; }
 addEventListener('scroll', onScroll, { passive: true }); onScroll(); prog = target;
@@ -118,9 +125,15 @@ addEventListener('scroll', onScroll, { passive: true }); onScroll(); prog = targ
 fetch('posts.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
   if (!d || !d.posts || !d.posts.length) return; var box = document.getElementById('posts'); if (!box) return;
   var all = box.querySelector('a.all'); box.querySelectorAll('a:not(.all)').forEach(function (a) { a.remove(); });
-  d.posts.slice(0, 5).forEach(function (x) { box.insertBefore(el('a', { href: x.url }, [el('b', { text: x.title }), el('i', { text: x.date }), el('span', { text: x.line })]), all); });
+  d.posts.slice(0, 5).forEach(function (x) { var kids = [el('b', { text: x.title }), el('i', { text: x.date })]; if (x.line) kids.push(el('span', { text: x.line })); box.insertBefore(el('a', { href: x.url }, kids), all); });
 }).catch(function () {});
 (function tick() { var c = document.getElementById('sfclock'); if (c) c.textContent = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }).format(new Date()).toLowerCase() + ' in San Francisco'; setTimeout(tick, 20000); })();
+// Phone contents sheet
+(function () { var b = document.getElementById('toc'), s = document.getElementById('sheet');
+  CH.forEach(function (c) { s.appendChild(el('a', { href: '#' + c.id, text: c.rail })); });
+  b.addEventListener('click', function (e) { e.stopPropagation(); var o = s.classList.toggle('open'); b.setAttribute('aria-expanded', o); });
+  s.addEventListener('click', function () { s.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
+})();
 // Liquid glass: the highlight follows the pointer, like light moving across glass.
 addEventListener('pointermove', function (e) { document.querySelectorAll('.box').forEach(function (b) { var r = b.getBoundingClientRect(); b.style.setProperty('--lx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); b.style.setProperty('--ly', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }); }, { passive: true });
 // Lens: in Chromium the glass edge bends what is behind it (an SVG displacement map per panel). Safari keeps the clear glass.
@@ -163,7 +176,7 @@ addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') re
   var i = Math.floor(prog), fr = prog - i, k0 = KEYS[Math.min(i, KEYS.length - 1)], k1 = KEYS[Math.min(i + 1, KEYS.length - 1)];
   var span = Math.max(4, k1 - k0), goal = k0 + (k1 - k0) * fr + Math.min(idle, span * .85);
   T += (goal - T) * (Math.abs(goal - T) > 2 ? 1 - Math.exp(-dt * 3.5) : 1);
-  if (race) race.setT(T);
+  if (race) { race.setT(T); var ph = race.phase(T), pe = document.getElementById('phase'); if (pe && pe.textContent !== ph) pe.textContent = ph; }
   requestAnimationFrame(loop);
 })();
 if (window.IntersectionObserver) {

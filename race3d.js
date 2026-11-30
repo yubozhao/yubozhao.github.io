@@ -349,12 +349,13 @@ void main(){
   // chase boat: follows upwind at the fleet's speed, then backs downwind ahead of the fleet
   var CAM = [], cz = 0, cx = 0;
   (function () {
-    var c0 = SIM[0].reduce(function (s, r) { return s + r[1]; }, 0) / 3; cz = c0 - 150;
+    var c0 = SIM[0].reduce(function (s, r) { return s + r[1]; }, 0) / 3; cz = c0 - 105;
     for (var k = 0; k < NS; k++) {
-      var t = k * DT, mx = 0, mzz = 0, mn = 1e9; SIM[k].forEach(function (r) { mx += r[0] / 3; mzz += r[1] / 3; mn = Math.min(mn, r[1]); });
+      var t = k * DT, mx = 0, mzz = 0, mn = 1e9, xa = 1e9, xb = -1e9; SIM[k].forEach(function (r) { mx += r[0] / 3; mzz += r[1] / 3; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); });
+      var fit = Math.max(95, Math.min(300, (xb - xa) * 2.1 + 40));
       var down = Math.min(1, Math.max(0, (t - TR - 4) / 26)); down = down * down * (3 - 2 * down);
-      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - 150 + 45 * near) * (1 - down) + (mn - 125 + 35 * near) * down, pz = cz;
-      cz += (want - cz) * DT / 7; cx += (mx * .55 - cx) * DT / 12; CAM.push([cx, cz, (cz - pz) / DT]);
+      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - Math.max(90, fit * .9) + 15 * near) * down, pz = cz;
+      cz += (want - cz) * DT / 7; cx += (mx * .8 - cx) * DT / 10; CAM.push([cx, cz, (cz - pz) / DT]);
     }
   })();
 
@@ -433,7 +434,8 @@ void main(){
   return {
     setT: function (v) { Tset = v; }, dur: TEND, round: TR, finish: TF,
     setPaused: function (v) { hold = v; },
-    keys: function () { return [6, TR * .3, TR * .62, TR - 14, TR + 16, TR + (TF - TR) * .55, TF - 6]; },
+    keys: function () { return [TR * .42, TR * .6, TR * .78, TR - 14, TR + 16, TR + (TF - TR) * .55, TF - 6]; },
+    phase: function (T) { if (T < TR - 25) return innerWidth < 700 ? 'Upwind leg · J/105s' : 'Upwind leg · three J/105s on San Francisco Bay'; if (T < TR + 12) return 'Rounding the windward mark'; if (T < TF - 25) return 'Downwind · spinnakers up'; return 'Finishing'; },
     sample: sample, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
   };
 };
