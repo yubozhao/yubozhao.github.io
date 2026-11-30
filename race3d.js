@@ -476,7 +476,7 @@ void main(){
     var t = (now - t0) / 1000 + 30, S = sample(Tset), C = S.cam;
     sm[0] += (mouse[0] - sm[0]) * .03; sm[1] += (mouse[1] - sm[1]) * .03;
     var mx = C[3], mzz = C[4];
-    var portrait = canvas.clientHeight > canvas.clientWidth, shift = portrait ? 0 : .2; FOC = portrait ? .55 : 1.25;
+    var portrait = canvas.clientHeight > canvas.clientWidth, shift = portrait ? 0 : .2; FOC = portrait ? (opt.pf || .8) : 1.25;
     var aim = Math.atan2(mx - C[0], mzz - C[1]) - shift;
     // larger fleets: fit the boats into the open water between the text panel and the rail (desktop),
     // or across the whole frame (phone); upwind frame everyone, downwind the leading four
@@ -500,7 +500,7 @@ void main(){
       if (dl < wl) aim -= wl - dl; else if (dl > wr) aim += dl - wr;
     }
     var fdt = Math.min(.5, (now - (lastNow || now)) / 1000); lastNow = now; yawS = yawS == null ? aim : yawS + (aim - yawS) * Math.min(1, fdt * (NF > 3 ? 2 : 1.3));
-    var yaw = yawS + (sm[0] - .5) * .1, pitch = .045 + (sm[1] - .5) * .03 + Math.sin(t * .83) * .012, roll = Math.sin(t * .61) * .018 + Math.sin(t * 1.37) * .006;
+    var yaw = yawS + (sm[0] - .5) * .1, pitch = .045 + (portrait ? (opt.pp == null ? .3 : opt.pp) : 0) + (sm[1] - .5) * .03 + Math.sin(t * .83) * .012, roll = Math.sin(t * .61) * .018 + Math.sin(t * 1.37) * .006;
     var F = rot(rot([0, 0, 1], 0, pitch), 1, yaw), R = rot(rot(rot([1, 0, 0], 2, roll), 0, pitch), 1, yaw), Up = rot(rot(rot([0, 1, 0], 2, roll), 0, pitch), 1, yaw);
     var cam = [0, 2.8 + .22 * Math.sin(t * .9) + .08 * Math.sin(t * 1.9), 0];
     var off = [C[0], C[1] + C[2] * 0];
