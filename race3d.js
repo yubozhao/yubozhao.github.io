@@ -469,7 +469,7 @@ void main(){
   }
 
   // ---------- frame ----------
-  var FOC = 1.25, DBG = /dbg/.test(location.search) ? 1 : 0, scale = opt.scale || .72, RT = null, RW = 0, RH = 0, Tset = 10, t0 = performance.now(), paused = false, hold = false;
+  var FOC = 1.25, DBG = /dbg/.test(location.search) ? 1 : 0, scale = opt.scale || .72, BASE = scale, ADAPT = opt.adaptive !== false && (!navigator.webdriver || /adapt/.test(location.search)), qLast = 0, qEma = 12, qRun = 0, qGood = 0, qUps = 0, RT = null, RW = 0, RH = 0, Tset = 10, t0 = performance.now(), paused = false, hold = false;
   if (innerWidth < 700) scale = Math.min(scale, .55);
   function resize() {
     var d = Math.min(2, window.devicePixelRatio || 1) * scale; canvas.width = Math.round((canvas.clientWidth || innerWidth) * d); canvas.height = Math.round((canvas.clientHeight || innerHeight) * d);
@@ -491,6 +491,13 @@ void main(){
   function frame(now) {
     requestAnimationFrame(frame);
     if (paused || hold) return;
+    // hold the frame rate on slower machines: drop the render resolution a step when frames run long,
+    // and try one step back up after a long smooth stretch
+    if (ADAPT) { var fdtq = now - (qLast || now); qLast = now;
+      if (fdtq > 0 && fdtq < 1000) { qEma += (Math.min(fdtq, 300) - qEma) * (fdtq > 60 ? .25 : .05); qRun += fdtq; }
+      if (qRun > 1600) { if (qEma > 24 && scale > BASE * .5) { scale = Math.max(BASE * .5, scale * .84); qUps = Math.max(qUps, 0); resize(); qRun = -400; qGood = 0; }
+        else if (qEma < 17.6 && scale < BASE && qUps < 2) { qGood += qRun; if (qGood > 9000) { scale = Math.min(BASE, scale / .84); qUps++; resize(); qGood = 0; } qRun = 0; }
+        else { qRun = 0; qGood = 0; } } }
     var t = (now - t0) / 1000 + 30, S = sample(Tset), C = S.cam;
     sm[0] += (mouse[0] - sm[0]) * .03; sm[1] += (mouse[1] - sm[1]) * .03;
     var mx = C[3], mzz = C[4];
@@ -568,7 +575,7 @@ void main(){
     setPaused: function (v) { hold = v; },
     keys: function () { return [TR * .42, TR * .6, TR * .78, TR - 14, TR + 16, TR + (TF - TR) * .55, TF - 6]; },
     phase: function (T) { if (T < TR - 25) return innerWidth < 700 ? 'Upwind leg · J/105s' : (NF > 3 ? 'Upwind leg · ' + ['', '', '', 'three', 'four', 'five', 'six', 'seven', 'eight'][NF] + ' J/105s on San Francisco Bay' : 'Upwind leg · three J/105s on San Francisco Bay'); if (T < TR + 12) return 'Rounding the windward mark'; if (T < TF - 25) return 'Downwind · spinnakers up'; return 'Finishing'; },
-    marks: { windward: MARK, pin: PIN, committee: RCB },
+    marks: { windward: MARK, pin: PIN, committee: RCB }, quality: function () { return { scale: +scale.toFixed(3), base: BASE, frameMs: +qEma.toFixed(1), pixels: canvas.width + 'x' + canvas.height }; },
     sample: sample, minSep: function () { var m = 1e9, at = 0; for (var k = 0; k < NS; k++) { var r = SIM[k]; for (var a = 0; a < r.length; a++) for (var b = a + 1; b < r.length; b++) { var d = Math.hypot(r[a][0] - r[b][0], r[a][1] - r[b][1]); if (d < m) { m = d; at = k * DT; } } } var K = Math.round(at / DT), w = []; var r0 = SIM[K]; for (var a2 = 0; a2 < r0.length; a2++) for (var b2 = a2 + 1; b2 < r0.length; b2++) if (Math.hypot(r0[a2][0] - r0[b2][0], r0[a2][1] - r0[b2][1]) < 10) w.push([a2, b2, r0[a2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); }), r0[b2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); })]); return { min: m, at: at, n: NF, pairs: w }; }, rounds: function () { return FLEET.map(function (b) { return [b.round, b.fin]; }); }, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
   };
 };
