@@ -38,7 +38,15 @@ const SCREENS = [['laptop-13', 1280, 720], ['laptop-14', 1512, 982], ['desktop',
     note(!errs.length, name + ': no page errors' + (errs.length ? ' — ' + errs.join(' | ') : ''));
     await p.close();
   }
-  await b.close(); srv.close();
+  await b.close();
+  // a browser with no WebGL still gets the whole page, over a still frame
+  const b2 = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu', '--disable-3d-apis'] });
+  { const p = await b2.newPage({ viewport: { width: 1440, height: 900 } }), errs = []; p.on('pageerror', x => errs.push(x.message));
+    await p.goto('http://localhost:' + PORT + '/'); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => ({ still: document.getElementById('sea').classList.contains('still'), h1: (document.querySelector('h1') || {}).textContent, ch: document.querySelectorAll('.ch').length, play: getComputedStyle(document.getElementById('play')).display }));
+    note(r.still && r.h1 === 'Bo Yu' && r.ch === 7 && r.play === 'none' && !errs.length, 'no WebGL: still frame, all ' + r.ch + ' chapters, no errors' + (errs.length ? ' — ' + errs.join(' | ') : ''));
+    await p.screenshot({ path: path.join(SHOTS, 'no-webgl.jpg'), quality: 80, type: 'jpeg' }); await p.close(); }
+  await b2.close(); srv.close();
   console.log(fails.length ? '\n' + fails.length + ' check(s) failed' : '\nall checks passed; screenshots in ' + SHOTS);
   process.exit(fails.length ? 1 : 0);
 })();

@@ -12,12 +12,17 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b1a2c%27/%3E%3Cpath d=%27M33 10v34H15z%27 fill=%27%23f1efe8%27/%3E%3Cpath d=%27M36 16l13 28H36z%27 fill=%27%23f1efe8%27 opacity=%27.8%27/%3E%3Cpath d=%27M12 48h40l-5 6H17z%27 fill=%27%23f1efe8%27/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <script src="data.js?v=20c8bea4"></script>
-<script src="race3d.js?v=d27f1813"></script>
+<script src="race3d.js?v=3953d29c"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:#04070d;color:#fff;font:400 15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 #sea{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+/* no WebGL, or the graphics context was lost: a still frame of the race stands in */
+#sea.still{background:#0b1a2c url(poster.jpg) center/cover no-repeat}
+.skip{position:fixed;z-index:9;left:16px;top:-60px;padding:10px 16px;border-radius:10px;background:#fff;color:#04070d;font-weight:500;text-decoration:none;transition:top .15s}.skip:focus{top:16px}
+:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:6px}
+noscript .ns{position:relative;z-index:2;max-width:640px;margin:18vh clamp(20px,5vw,64px);padding:32px;border-radius:24px;background:rgba(8,18,32,.72);font:400 20px/1.45 Georgia,serif}noscript .ns a{display:inline-block;margin:14px 18px 0 0;font:500 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .scrim{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(3,6,12,.5) 0,rgba(3,6,12,.15) 48%,rgba(3,6,12,0) 70%)}
 .bar{position:fixed;z-index:3;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(18px,env(safe-area-inset-top)) clamp(20px,5vw,64px) 12px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 1px 12px rgba(0,0,0,.35);background:linear-gradient(rgba(4,10,20,.4),rgba(4,10,20,0));padding-bottom:26px}
 .bar b{font-weight:500}
@@ -87,13 +92,15 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 </style>
 </head>
 <body>
+<a class="skip" href="#chapters">Skip to content</a>
 <canvas id="sea" role="img" aria-label="Eight J/105 sailboats racing on a windy San Francisco Bay: upwind to a mark, then downwind under coloured spinnakers to the finish line"></canvas>
 <div class="scrim"></div>
 <div class="bar"><b>Bo Yu</b><span><span class="city">San Francisco</span><button id="play" aria-pressed="false">Watch the race</button><button id="toc" aria-expanded="false">Contents</button></span></div>
 <nav id="sheet" aria-label="Contents"></nav>
 <div id="phase" aria-live="polite"></div>
 <nav class="rail" id="rail" aria-label="Chapters"></nav>
-<div id="chapters"></div>
+<main id="chapters" tabindex="-1"></main>
+<noscript><style>#sea{background:#0b1a2c url(poster.jpg) center/cover no-repeat}.bar button,.rail{display:none}</style><div class="ns"><h1 style="margin:0 0 12px;font:300 72px/1 Georgia,serif">Bo Yu</h1><p style="margin:0">I have built through every platform shift since 2006: Nokia phones, the first iPhone apps, mobile games, machine learning infrastructure, and now agents. Today I build Isoform, an open-source personal AI that learns how you work. Before that I co-founded BentoML and ran it for seven years.</p><a href="https://github.com/yubozhao/isoform">Isoform</a><a href="https://bozhao.substack.com">Writing</a><a href="https://x.com/bozhao">X</a><a href="https://github.com/yubozhao">GitHub</a><a href="https://www.linkedin.com/in/bozhaoyu/">LinkedIn</a></div></noscript>
 <script>
 var el = BO.el;
 var CH = [
@@ -140,6 +147,9 @@ CH.forEach(function (c, i) {
 });
 var race = Race3D(document.getElementById("sea"), { scale: .72, fleet: 8 }); if (race && matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(function () { race.setPaused(true); }, 1200); race = race, KEYS = race ? race.keys() : [0], prog = 0, target = 0, T = KEYS[0], idle = 0, last = performance.now();
 var secs = document.querySelectorAll('.ch'), links = rail.querySelectorAll('a');
+// without WebGL the still frame stands in and the race controls go away
+var seaEl = document.getElementById('sea'); if (!race) { seaEl.classList.add('still'); var pb = document.getElementById('play'); if (pb) pb.style.display = 'none'; }
+seaEl.addEventListener('webglcontextlost', function (e) { e.preventDefault(); seaEl.classList.add('still'); });
 // keep the fleet in the open water between the text panels and the chapter list
 function openWater() { if (!race || !race.setWindow || innerWidth < 701 || innerHeight > innerWidth) return; var R = 0; document.querySelectorAll('.box').forEach(function (b) { R = Math.max(R, b.offsetLeft + b.offsetWidth); }); var rl = rail.getBoundingClientRect().left; race.setWindow((R + 36) / innerWidth * 2 - 1, (rl - 60) / innerWidth * 2 - 1); }
 addEventListener('resize', openWater); openWater(); setTimeout(openWater, 1500);
@@ -204,7 +214,7 @@ addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') re
   requestAnimationFrame(loop);
 })();
 if (window.IntersectionObserver) {
-  var io = new IntersectionObserver(function (en) { en.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('seen'); var i = Array.prototype.indexOf.call(secs, e.target); links.forEach(function (a, j) { a.classList.toggle('on', j === i); }); } }); }, { threshold: .45 });
+  var io = new IntersectionObserver(function (en) { en.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('seen'); var i = Array.prototype.indexOf.call(secs, e.target); links.forEach(function (a, j) { a.classList.toggle('on', j === i); if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); } }); }, { threshold: .45 });
   secs.forEach(function (s) { io.observe(s); });
 } else secs.forEach(function (s) { s.classList.add('seen'); });
 </script>

@@ -4,7 +4,7 @@
 window.Race3D = function (canvas, opt) {
   opt = opt || {};
   var gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
-  if (!gl) { canvas.style.background = 'linear-gradient(#7fa6c9,#c9d8e2 45%,#2a4a66 46%,#0c1a2b)'; return null; }
+  if (!gl) return null;
   var D2R = Math.PI / 180;
 
   var COMMON = `#version 300 es
