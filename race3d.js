@@ -301,7 +301,7 @@ void main(){
       FLEET.push({ x: -84 + fi * 24 + (r1 - .5) * 6, z: -fi * 1.5 - r1 * 4, spd: 1 - fi * .011 - r1 * .006, wu: [70, 115, 45, 95, 60, 130, 80, 40][fi % 8], wd: [85, 50, 120, 70, 100, 60, 110, 90][fi % 8], hull: HULLS[fi % 8], stripe: STRIPES[fi % 8], sail: SAILS[fi % 8], kite: KITES[fi % 8] });
     }
   }
-  var NB = FLEET.length;
+  var NF = FLEET.length;
   var DT = .2, SIM = [], NS = 0;
   function sgn(x) { return x < 0 ? -1 : 1; }
   function clearTo(st, i, newTwa) {
@@ -397,9 +397,9 @@ void main(){
   // chase boat: follows upwind at the fleet's speed, then backs downwind ahead of the fleet
   var CAM = [], cz = 0, cx = 0;
   (function () {
-    var c0 = SIM[0].reduce(function (s, r) { return s + r[1]; }, 0) / NB; cz = c0 - 105;
+    var c0 = SIM[0].reduce(function (s, r) { return s + r[1]; }, 0) / NF; cz = c0 - 105;
     for (var k = 0; k < NS; k++) {
-      var t = k * DT, mx = 0, mzz = 0, mn = 1e9, xa = 1e9, xb = -1e9; SIM[k].forEach(function (r) { mx += r[0] / NB; mzz += r[1] / NB; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); });
+      var t = k * DT, mx = 0, mzz = 0, mn = 1e9, xa = 1e9, xb = -1e9; SIM[k].forEach(function (r) { mx += r[0] / NF; mzz += r[1] / NF; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); });
       var fit = Math.max(95, Math.min(300, (xb - xa) * 2.1 + 40));
       var down = Math.min(1, Math.max(0, (t - TR - 4) / 26)); down = down * down * (3 - 2 * down);
       var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - Math.max(90, fit * .9) + 15 * near) * down, pz = cz;
@@ -438,7 +438,7 @@ void main(){
     if (paused || hold) return;
     var t = (now - t0) / 1000 + 30, S = sample(Tset), C = S.cam;
     sm[0] += (mouse[0] - sm[0]) * .03; sm[1] += (mouse[1] - sm[1]) * .03;
-    var mx = 0, mzz = 0; S.boats.forEach(function (r) { mx += r[0] / NB; mzz += r[1] / NB; });
+    var mx = 0, mzz = 0; S.boats.forEach(function (r) { mx += r[0] / NF; mzz += r[1] / NF; });
     var portrait = canvas.clientHeight > canvas.clientWidth, shift = portrait ? 0 : .2; FOC = portrait ? .55 : 1.25;
     var aim = Math.atan2(mx - C[0], mzz - C[1]) - shift;
     var fdt = Math.min(.25, (now - (lastNow || now)) / 1000); lastNow = now; yawS = yawS == null ? aim : yawS + (aim - yawS) * Math.min(1, fdt * 1.3);
@@ -483,7 +483,7 @@ void main(){
     setT: function (v) { Tset = v; }, dur: TEND, round: TR, finish: TF,
     setPaused: function (v) { hold = v; },
     keys: function () { return [TR * .42, TR * .6, TR * .78, TR - 14, TR + 16, TR + (TF - TR) * .55, TF - 6]; },
-    phase: function (T) { if (T < TR - 25) return innerWidth < 700 ? 'Upwind leg · J/105s' : (NB > 3 ? 'Upwind leg · ' + ['', '', '', 'three', 'four', 'five', 'six', 'seven', 'eight'][NB] + ' J/105s on San Francisco Bay' : 'Upwind leg · three J/105s on San Francisco Bay'); if (T < TR + 12) return 'Rounding the windward mark'; if (T < TF - 25) return 'Downwind · spinnakers up'; return 'Finishing'; },
-    sample: sample, minSep: function () { var m = 1e9, at = 0; for (var k = 0; k < NS; k++) { var r = SIM[k]; for (var a = 0; a < r.length; a++) for (var b = a + 1; b < r.length; b++) { var d = Math.hypot(r[a][0] - r[b][0], r[a][1] - r[b][1]); if (d < m) { m = d; at = k * DT; } } } var K = Math.round(at / DT), w = []; var r0 = SIM[K]; for (var a2 = 0; a2 < r0.length; a2++) for (var b2 = a2 + 1; b2 < r0.length; b2++) if (Math.hypot(r0[a2][0] - r0[b2][0], r0[a2][1] - r0[b2][1]) < 10) w.push([a2, b2, r0[a2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); }), r0[b2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); })]); return { min: m, at: at, n: NB, pairs: w }; }, rounds: function () { return FLEET.map(function (b) { return [b.round, b.fin]; }); }, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
+    phase: function (T) { if (T < TR - 25) return innerWidth < 700 ? 'Upwind leg · J/105s' : (NF > 3 ? 'Upwind leg · ' + ['', '', '', 'three', 'four', 'five', 'six', 'seven', 'eight'][NF] + ' J/105s on San Francisco Bay' : 'Upwind leg · three J/105s on San Francisco Bay'); if (T < TR + 12) return 'Rounding the windward mark'; if (T < TF - 25) return 'Downwind · spinnakers up'; return 'Finishing'; },
+    sample: sample, minSep: function () { var m = 1e9, at = 0; for (var k = 0; k < NS; k++) { var r = SIM[k]; for (var a = 0; a < r.length; a++) for (var b = a + 1; b < r.length; b++) { var d = Math.hypot(r[a][0] - r[b][0], r[a][1] - r[b][1]); if (d < m) { m = d; at = k * DT; } } } var K = Math.round(at / DT), w = []; var r0 = SIM[K]; for (var a2 = 0; a2 < r0.length; a2++) for (var b2 = a2 + 1; b2 < r0.length; b2++) if (Math.hypot(r0[a2][0] - r0[b2][0], r0[a2][1] - r0[b2][1]) < 10) w.push([a2, b2, r0[a2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); }), r0[b2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); })]); return { min: m, at: at, n: NF, pairs: w }; }, rounds: function () { return FLEET.map(function (b) { return [b.round, b.fin]; }); }, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
   };
 };
