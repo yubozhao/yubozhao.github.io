@@ -380,6 +380,9 @@ void main(){
         if (dd < 16 && dd > 1e-3) {
           var gwB = (A.mode === 'up' && Bq.mode === 'up') ? (Bq.twa < 0 && A.twa > 0 ? 1 : A.twa < 0 && Bq.twa > 0 ? 0 : (Bq.z < A.z ? 1 : 0)) : (Bq.z > A.z ? (Bq.mode === 'down' ? 1 : 0) : (A.mode === 'down' ? 0 : 1));
           var push = Math.min(1.1, (16 - dd) * .45), ux = ex / dd, uz = ez / dd, pb = gwB ? .75 : .25;
+          var nearM = Math.hypot(A.x - MARK[0], A.z - MARK[1]) < 35 || Math.hypot(Bq.x - MARK[0], Bq.z - MARK[1]) < 35;
+          if (nearM) { var dA = Math.hypot(A.x - MARK[0], A.z - MARK[1]), dB = Math.hypot(Bq.x - MARK[0], Bq.z - MARK[1]), Tq = dB > dA ? Bq : A, ti = dB > dA ? b : a, hq = WDA - Tq.twa * D2R;
+            var rxm = Tq.x - MARK[0], rzm = Tq.z - MARK[1], rm = Math.hypot(rxm, rzm) || 1, sep2 = Math.max(push, (16 - dd) * .6); Tq.x += rxm / rm * sep2 * .7 + (Tq === Bq ? ux : -ux) * sep2 * .3; Tq.z += rzm / rm * sep2 * .7 + (Tq === Bq ? uz : -uz) * sep2 * .3; Tq.v *= .985; row[ti][0] = Tq.x; row[ti][1] = Tq.z; continue; }
           Bq.x += ux * push * pb; Bq.z += uz * push * pb; A.x -= ux * push * (1 - pb); A.z -= uz * push * (1 - pb); row[b][0] = Bq.x; row[b][1] = Bq.z; row[a][0] = A.x; row[a][1] = A.z;
         }
       }
