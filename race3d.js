@@ -457,7 +457,7 @@ void main(){
       var KL = lead.length, wsum = 0; lead.forEach(function (r, j) { var w = KN < NF ? [1, .8 - .5 * hero(t), .6 - .45 * hero(t), .45][j] : 1; wsum += w; mx += r[0] * w; mzz += r[1] * w; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); }); mx /= wsum; mzz /= wsum;
       var fit = NF > 3 ? Math.max(KN < NF ? 58 : 80, Math.min(KN < NF ? 120 : 200, (xb - xa) * (KN < NF ? 1.25 : 1.2) + (KN < NF ? 34 : 45))) : Math.max(95, Math.min(300, (xb - xa) * 2.1 + 40));
       var down = Math.min(1, Math.max(0, (t - TR - 4) / 26)); down = down * down * (3 - 2 * down);
-      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - (NF > 3 ? Math.max(60, fit * .9) * (1 - .36 * hero(t)) : Math.max(90, fit * .9)) + 15 * near) * down, pz = cz; if (NF > 3 && down > .5) want = Math.max(want, FIN - 92);
+      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - (NF > 3 ? Math.max(60, fit * .9) * (1 - .36 * hero(t)) : Math.max(90, fit * .9)) + 15 * near) * down, pz = cz; if (NF > 3 && down > .5) { want = Math.max(want, FIN - 92); var lowz = 1e9; SIM[k].forEach(function (r) { lowz = Math.min(lowz, r[1]); }); want = Math.min(want, lowz - 48); }  // never let a boat, finished or not, sail through the camera
       cz += (want - cz) * DT / 7; cx += (mx * .8 - cx) * DT / 10; CAM.push([cx, cz, (cz - pz) / DT, mx, mzz]);
     }
   })();
