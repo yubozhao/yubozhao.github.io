@@ -19,12 +19,14 @@ const SCREENS = [['laptop-13', 1280, 720], ['laptop-14', 1512, 982], ['desktop',
     if (name === 'desktop') {
       const r = await p.evaluate(() => { const n = race.sample(0).boats.length, rd = race.rounds(), wind = [], off = [];
         for (let i = 0; i < n; i++) { let w = 0, prev = null, best = 1e9; for (let T = rd[i][0] - 90; T < rd[i][0] + 40; T += .25) { const q = race.sample(T).boats[i], a = Math.atan2(q[1] - 640, q[0]); best = Math.min(best, Math.hypot(q[0], q[1] - 640)); if (prev != null) { let d = a - prev; w += Math.atan2(Math.sin(d), Math.cos(d)); } prev = a; } wind.push(Math.round(w * 57.3)); off.push(+best.toFixed(1)); }
-        const s = race.minSep(); return { n, wind, off, sep: s.min, fin: race.finish, dur: race.dur, fleet: document.getElementById('sea').getAttribute('aria-label') }; });
+        let clr = 1e9; if (race.marks) for (let T = 0; T < race.dur; T += .5) race.sample(T).boats.forEach(q => { for (const m of [race.marks.pin, race.marks.committee]) clr = Math.min(clr, Math.hypot(q[0] - m[0], q[1] - m[1])); });
+        const s = race.minSep(); return { n, wind, off, clr, sep: s.min, fin: race.finish, dur: race.dur, fleet: document.getElementById('sea').getAttribute('aria-label') }; });
       note(r.n === 8, 'fleet of ' + r.n);
       note(r.sep >= 12, 'closest two boats ever get: ' + (+r.sep).toFixed(1) + ' m (hull length 10.5 m)');
       note(r.wind.every(x => x > 60), 'all boats leave the mark to port, turning ' + r.wind.join('/') + ' deg around it');
       note(r.off.every(x => x >= 4.5 && x < 25), 'rounding distance off the mark: ' + r.off.join('/') + ' m');
       note(r.fin < r.dur, 'race finishes inside the timeline');
+      note(r.clr >= 9, 'closest any boat passes the finish pin or committee boat: ' + r.clr.toFixed(1) + ' m');
     }
     const fit = await p.evaluate(() => [...document.querySelectorAll('.ch')].map(s => [s.id, Math.round(s.querySelector('.box').getBoundingClientRect().height)]));
     if (h < w) { const lim = h - 56, over = fit.filter(x => x[1] > lim); note(!over.length, name + ' ' + w + 'x' + h + ': panels fit (' + (over.length ? 'too tall: ' + over.map(x => x.join(' ')).join(', ') + ' > ' + lim : 'tallest ' + Math.max(...fit.map(x => x[1]))) + ')'); }

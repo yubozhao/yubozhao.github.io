@@ -169,6 +169,11 @@ void main(){
   else if(part==3.||part==12.||part==9.){ base=vec3(.08,.085,.09); gloss=.35; }
   else if(part==4.||part==5.){ base=uSailC; trans=.55; if(part==4.&&abs(fract(vUV.y*5.2)-.5)>.485) base*=.88; }
   else if(part==13.){ base=vec3(1.,.36,.06); if(vL.y>1.55&&vL.y<1.72) base=vec3(.9); gloss=.45; }
+  else if(part==14.){ base=vec3(.9,.9,.88); if(vL.y<.32&&vL.y>.12) base=vec3(.05,.1,.22); gloss=.4; }
+  else if(part==15.){ base=vec3(.86,.87,.88); if(vL.y>1.72&&vL.y<2.14) base=vec3(.05,.07,.1); gloss=.5; }
+  else if(part==16.){ base=vec3(.6,.62,.64); }
+  else if(part==17.){ base=vec3(.04,.16,.62); }
+  else if(part==18.){ base=vec3(1.,.42,.06); }
   else if(part==6.){ vec2 k=vUV; base=uKiteC;
     if(uKP.x<.5){ if(k.y>.62&&k.y<.8) base=uKite2; }
     else if(uKP.x<1.5){ if(k.y>.7) base=uKite2; }
@@ -298,16 +303,25 @@ void main(){
   var MG = [GP.length, GN.length, GL.length, GA.length];
   grid(function (u, v) { var a = u * Math.PI * 2, y = -.6 + 2.8 * v, r = .95 * (v > .85 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - .85) / .15, 2))) : 1); return [Math.sin(a) * r, y, Math.cos(a) * r]; }, 16, 10, 13);
   var MP = GP.splice(MG[0]), MN = GN.splice(MG[1]), ML = GL.splice(MG[2]), MA = GA.splice(MG[3]);
+  // race committee boat for the finish line: an 8 m launch at anchor, blue flag flying (on station at the finish)
+  function chb(z) { return z > .2 ? 1.3 * Math.pow(Math.max(0, 1 - Math.pow((z - .2) / 3.9, 2.3)), .6) + .05 : 1.3; }
+  function cgy(z) { return .95 + .3 * Math.pow(Math.max(0, (z + 1) / 5.1), 2); }
+  grid(function (u, v) { var z = -3.9 + 8 * u, a = (v - .5) * Math.PI, c = Math.cos(a); return [chb(z) * Math.sin(a) * (.55 + .45 * (1 - c)), cgy(z) - (cgy(z) + .4) * Math.pow(c, .8), z]; }, 18, 12, 14);
+  grid(function (u, v) { var z = -3.9 + 8 * u; return [(1 - 2 * v) * chb(z) * .97, cgy(z) - .04, z]; }, 18, 2, 14);
+  box([0, .5, -3.9], [1.27, .5, .03], 14);
+  box([0, 1.62, -.2], [.92, .68, 1.25], 15); box([0, 2.34, -.2], [1.0, .04, 1.4], 14);
+  box([0, 3.3, -1.3], [.035, .95, .035], 16); box([0, 3.95, -1.78], [.015, .28, .45], 17); box([0, 3.3, -1.7], [.015, .24, .38], 18);
+  var CP = GP.splice(MG[0]), CN = GN.splice(MG[1]), CL = GL.splice(MG[2]), CA = GA.splice(MG[3]);
   function vao(P, N, L, A) {
     var o = gl.createVertexArray(); gl.bindVertexArray(o);
     [[P, 'aP'], [N, 'aN'], [L, 'aL'], [A, 'aA']].forEach(function (d) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d[0]), gl.STATIC_DRAW); var l = gl.getAttribLocation(PB, d[1]); if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); } });
     gl.bindVertexArray(null); return o;
   }
-  var VB = vao(GP, GN, GL, GA), VL = vao(LP, LN, LL, LA), VM = vao(MP, MN, ML, MA), NB = GP.length / 3, NL = LP.length / 3, NM = MP.length / 3;
+  var VB = vao(GP, GN, GL, GA), VL = vao(LP, LN, LL, LA), VM = vao(MP, MN, ML, MA), VC = vao(CP, CN, CL, CA), NC = CP.length / 3, NB = GP.length / 3, NL = LP.length / 3, NM = MP.length / 3;
   var VQ = gl.createVertexArray(); gl.bindVertexArray(VQ); var qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); var ql = gl.getAttribLocation(PS, 'p'); gl.enableVertexAttribArray(ql); gl.vertexAttribPointer(ql, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
 
   // ---------- the race ----------
-  var WDA = Math.atan2(-.12, .9928), MARK = [0, 640], FIN = 40, WV = [Math.sin(WDA), Math.cos(WDA)], RV = [Math.cos(WDA), -Math.sin(WDA)], HS = WDA - 42 * D2R, AP = [MARK[0] + Math.cos(HS) * 5, MARK[1] - Math.sin(HS) * 5];
+  var WDA = Math.atan2(-.12, .9928), MARK = [0, 640], FIN = -24, WV = [Math.sin(WDA), Math.cos(WDA)], RV = [Math.cos(WDA), -Math.sin(WDA)], HS = WDA - 42 * D2R, PIN = [-RV[0] * 38, FIN - RV[1] * 38], RCB = [RV[0] * 46, FIN + RV[1] * 46], AP = [MARK[0] + Math.cos(HS) * 5, MARK[1] - Math.sin(HS) * 5];
   var FLEET = [
     { x: -30, z: 0, spd: 1, wu: 70, wd: 85, hull: [.86, .87, .88], stripe: [.06, .1, .25], sail: [.9, .89, .86], kite: [.62, .07, .06] },
     { x: 8, z: -5, spd: .988, wu: 115, wd: 50, hull: [.035, .055, .12], stripe: [.85, .86, .86], sail: [.42, .43, .45], kite: [.08, .17, .42] },
@@ -371,7 +385,7 @@ void main(){
             if (s.twa > 120 && s.twa < 170 && lat < -cd) { s.tgt = 215; s.last = t; }
             else if (s.twa < -120 && s.twa > -170 && lat > cd) { s.tgt = -215; s.last = t; }
           }
-          if (al < 0) { s.mode = 'fin'; s.tgt = s.twa > 0 ? 95 : -95; s.fin = t; }
+          if (al < 0) { s.mode = 'fin'; s.tgt = s.twa > 0 ? 114 : -114; s.fin = t; }
         }
         {
           for (var j = 0; j < st.length; j++) { if (j === i) continue; var o = st[j];
@@ -437,11 +451,13 @@ void main(){
       // frame the whole fleet upwind; once boats round, frame the leading pack so the kites read
       var t = k * DT, mx = 0, mzz = 0, mn = 1e9, xa = 1e9, xb = -1e9;
       var ord = SIM[k].map(function (r, i) { return [t > FLEET[i].round ? 1280 - r[1] : r[1], i]; }).sort(function (p, q) { return q[0] - p[0]; });
-      var KN = t < TR - 50 ? NF : Math.min(NF, 3), lead = ord.slice(0, KN).map(function (o) { return SIM[k][o[1]]; });
-      var wsum = 0; lead.forEach(function (r, j) { var w = KN < NF ? [1, .8 - .5 * hero(t), .6 - .45 * hero(t), .45][j] : 1; wsum += w; mx += r[0] * w; mzz += r[1] * w; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); }); mx /= wsum; mzz /= wsum;
+      // at the finish the camera waits to leeward of the line and watches boats arrive, not the ones already home
+      if (NF > 3) { ord = ord.filter(function (o) { return t < FLEET[o[1]].fin + 2.5; }); if (!ord.length) ord = [[0, -1]]; }
+      var KN = t < TR - 50 ? NF : Math.min(NF, 3), lead = ord.slice(0, KN).map(function (o) { return o[1] < 0 ? [0, FIN + 30] : SIM[k][o[1]]; });
+      var KL = lead.length, wsum = 0; lead.forEach(function (r, j) { var w = KN < NF ? [1, .8 - .5 * hero(t), .6 - .45 * hero(t), .45][j] : 1; wsum += w; mx += r[0] * w; mzz += r[1] * w; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); }); mx /= wsum; mzz /= wsum;
       var fit = NF > 3 ? Math.max(KN < NF ? 58 : 80, Math.min(KN < NF ? 120 : 200, (xb - xa) * (KN < NF ? 1.25 : 1.2) + (KN < NF ? 34 : 45))) : Math.max(95, Math.min(300, (xb - xa) * 2.1 + 40));
       var down = Math.min(1, Math.max(0, (t - TR - 4) / 26)); down = down * down * (3 - 2 * down);
-      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - (NF > 3 ? Math.max(60, fit * .9) * (1 - .36 * hero(t)) : Math.max(90, fit * .9)) + 15 * near) * down, pz = cz;
+      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - (NF > 3 ? Math.max(60, fit * .9) * (1 - .36 * hero(t)) : Math.max(90, fit * .9)) + 15 * near) * down, pz = cz; if (NF > 3 && down > .5) want = Math.max(want, FIN - 92);
       cz += (want - cz) * DT / 7; cx += (mx * .8 - cx) * DT / 10; CAM.push([cx, cz, (cz - pz) / DT, mx, mzz]);
     }
   })();
@@ -484,7 +500,8 @@ void main(){
     // or across the whole frame (phone); upwind frame everyone, downwind the leading four
     if (NF > 3) {
       var k = .5 * canvas.clientWidth / canvas.clientHeight / FOC, wl = portrait ? Math.atan(-.8 * k) : Math.atan(.03 * k), wr = portrait ? Math.atan(.8 * k) : Math.atan(.6 * k);
-      var ord = S.boats.map(function (r, i) { return [Tset > FLEET[i].round ? 1280 - r[1] : r[1], r]; }).sort(function (p, q) { return q[0] - p[0]; });
+      var ord = S.boats.map(function (r, i) { return [Tset > FLEET[i].fin + 2.5 ? -1e6 : Tset > FLEET[i].round ? 1280 - r[1] : r[1], r]; }).sort(function (p, q) { return q[0] - p[0]; }).filter(function (o, j) { return j === 0 || o[0] > -1e5; });
+      if (ord[0][0] < -1e5) ord = [[0, [mx, mzz]]];
       var set = Tset < TR - 50 ? ord : ord.slice(0, 3), bl = 1e9, br = -1e9, b0 = Math.atan2(mx - C[0], mzz - C[1]);
       // when the boats spread wider than the window, the chase boat drops back until they fit
       function brg(o, c) { var d = Math.atan2(o[1][0] - c[0], o[1][1] - c[1]) - b0; return Math.atan2(Math.sin(d), Math.cos(d)); }
@@ -541,6 +558,8 @@ void main(){
     });
     gl.uniform4f(UB.uBp, MARK[0] - off[0], MARK[1] - off[1], 0, 0); gl.uniform4f(UB.uS, 0, 0, 1, 1); gl.uniform4f(UB.uK, 0, 0, 0, 1);
     gl.bindVertexArray(VM); gl.drawArrays(gl.TRIANGLES, 0, NM);
+    gl.uniform4f(UB.uBp, PIN[0] - off[0], PIN[1] - off[1], 0, 0); gl.drawArrays(gl.TRIANGLES, 0, NM);
+    gl.uniform4f(UB.uBp, RCB[0] - off[0], RCB[1] - off[1], WDA + .12 * Math.sin(t * .21), 0); gl.bindVertexArray(VC); gl.drawArrays(gl.TRIANGLES, 0, NC);
     gl.bindVertexArray(null);
   }
   requestAnimationFrame(frame);
@@ -549,6 +568,7 @@ void main(){
     setPaused: function (v) { hold = v; },
     keys: function () { return [TR * .42, TR * .6, TR * .78, TR - 14, TR + 16, TR + (TF - TR) * .55, TF - 6]; },
     phase: function (T) { if (T < TR - 25) return innerWidth < 700 ? 'Upwind leg · J/105s' : (NF > 3 ? 'Upwind leg · ' + ['', '', '', 'three', 'four', 'five', 'six', 'seven', 'eight'][NF] + ' J/105s on San Francisco Bay' : 'Upwind leg · three J/105s on San Francisco Bay'); if (T < TR + 12) return 'Rounding the windward mark'; if (T < TF - 25) return 'Downwind · spinnakers up'; return 'Finishing'; },
+    marks: { windward: MARK, pin: PIN, committee: RCB },
     sample: sample, minSep: function () { var m = 1e9, at = 0; for (var k = 0; k < NS; k++) { var r = SIM[k]; for (var a = 0; a < r.length; a++) for (var b = a + 1; b < r.length; b++) { var d = Math.hypot(r[a][0] - r[b][0], r[a][1] - r[b][1]); if (d < m) { m = d; at = k * DT; } } } var K = Math.round(at / DT), w = []; var r0 = SIM[K]; for (var a2 = 0; a2 < r0.length; a2++) for (var b2 = a2 + 1; b2 < r0.length; b2++) if (Math.hypot(r0[a2][0] - r0[b2][0], r0[a2][1] - r0[b2][1]) < 10) w.push([a2, b2, r0[a2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); }), r0[b2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); })]); return { min: m, at: at, n: NF, pairs: w }; }, rounds: function () { return FLEET.map(function (b) { return [b.round, b.fin]; }); }, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
   };
 };
