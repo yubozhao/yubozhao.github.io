@@ -1,3 +1,4 @@
+var ML = ['yubz86', 'gmail.com'].join('@');
 // Shared content for the plain-HTML iterations.
 window.BO = {
   sub: 'https://bozhao.substack.com',
@@ -27,7 +28,7 @@ window.BO = {
     ['Stadium app', 'First of its kind on iPhone', 'https://www.linkedin.com/in/bozhaoyu/']
   ],
   links: [
-    ['Mail', 'bo@isoform.ai', 'mailto:bo@isoform.ai'],
+    ['Mail', ML, 'mailto:' + ML],
     ['X', '@bozhao', 'https://x.com/bozhao'],
     ['Threads', '@bozhaoy', 'https://www.threads.net/@bozhaoy'],
     ['GitHub', 'yubozhao', 'https://github.com/yubozhao'],
@@ -81,7 +82,7 @@ BO.render = function (root, which) {
     if (k === 'stats') BO.stats.forEach(function (x) { s.appendChild(el('div', { 'class': 'stat' }, [el('b', { text: x[0] }), el('span', { text: x[1] })])); });
     if (k === 'work') { s.appendChild(el('h2', { text: 'Work' })); BO.workx.forEach(function (w) { s.appendChild(el('a', { 'class': 'job', href: w[3] }, [el('b', { text: w[0] }), el('i', { text: w[1] }), el('span', { text: w[2] })])); }); }
     if (k === 'writing') { s.appendChild(el('h2', { text: 'Writing' })); BO.essays.forEach(function (e) { s.appendChild(el('a', { 'class': 'essay', href: BO.sub }, [el('b', { text: e[0] }), el('i', { text: e[1] })])); }); s.appendChild(el('a', { 'class': 'more', href: BO.sub, text: 'Think in Public on Substack' })); }
-    if (k === 'contact') { s.appendChild(el('h2', { text: 'Contact' })); s.appendChild(el('a', { 'class': 'mail', href: 'mailto:bo@isoform.ai', text: 'bo@isoform.ai' })); var r = el('div', { 'class': 'links' }); BO.links.slice(1).forEach(function (l) { r.appendChild(el('a', { href: l[2], text: l[0] })); }); s.appendChild(r); }
+    if (k === 'contact') { s.appendChild(el('h2', { text: 'Contact' })); s.appendChild(el('a', { 'class': 'mail', href: 'mailto:' + ML, text: ML })); var r = el('div', { 'class': 'links' }); BO.links.slice(1).forEach(function (l) { r.appendChild(el('a', { href: l[2], text: l[0] })); }); s.appendChild(r); }
     root.appendChild(s);
   });
 };
