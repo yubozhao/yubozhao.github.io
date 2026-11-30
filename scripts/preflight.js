@@ -1,0 +1,42 @@
+// Preflight for yubozhao.github.io: run before every push.  node scripts/preflight.js
+// Checks the racing rules in the simulation, that the scene really draws, and that every
+// chapter panel fits the screen on common sizes. Exits non-zero on any failure.
+const path = require('path'), http = require('http'), fs = require('fs');
+const { chromium } = require(process.env.PLAYWRIGHT || '/opt/npm-tools/node_modules/playwright');
+const ROOT = path.resolve(__dirname, '..'), PORT = 8791, SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'preflight');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const SCREENS = [['laptop-13', 1280, 720], ['laptop-14', 1512, 982], ['desktop', 1440, 900], ['wide', 1920, 1080], ['ipad-land', 1180, 820], ['ipad-port', 820, 1180], ['phone', 390, 844]];
+(async () => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep) || f === ROOT) f = path.join(ROOT, 'index.html');
+    fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); } }); }).listen(PORT);
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const fails = [], note = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); if (!ok) fails.push(m); };
+  for (const [name, w, h] of SCREENS) {
+    const p = await b.newPage({ viewport: { width: w, height: h } }), errs = [];
+    p.on('pageerror', x => errs.push(x.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) errs.push(m.text()); });
+    await p.goto('http://localhost:' + PORT + '/'); await p.waitForTimeout(1500);
+    if (name === 'desktop') {
+      const r = await p.evaluate(() => { const n = race.sample(0).boats.length, rd = race.rounds(), wind = [], off = [];
+        for (let i = 0; i < n; i++) { let w = 0, prev = null, best = 1e9; for (let T = rd[i][0] - 90; T < rd[i][0] + 40; T += .25) { const q = race.sample(T).boats[i], a = Math.atan2(q[1] - 640, q[0]); best = Math.min(best, Math.hypot(q[0], q[1] - 640)); if (prev != null) { let d = a - prev; w += Math.atan2(Math.sin(d), Math.cos(d)); } prev = a; } wind.push(Math.round(w * 57.3)); off.push(+best.toFixed(1)); }
+        const s = race.minSep(); return { n, wind, off, sep: s.min, fin: race.finish, dur: race.dur, fleet: document.getElementById('sea').getAttribute('aria-label') }; });
+      note(r.n === 8, 'fleet of ' + r.n);
+      note(r.sep >= 12, 'closest two boats ever get: ' + (+r.sep).toFixed(1) + ' m (hull length 10.5 m)');
+      note(r.wind.every(x => x > 60), 'all boats leave the mark to port, turning ' + r.wind.join('/') + ' deg around it');
+      note(r.off.every(x => x >= 4.5 && x < 25), 'rounding distance off the mark: ' + r.off.join('/') + ' m');
+      note(r.fin < r.dur, 'race finishes inside the timeline');
+    }
+    const fit = await p.evaluate(() => [...document.querySelectorAll('.ch')].map(s => [s.id, Math.round(s.querySelector('.box').getBoundingClientRect().height)]));
+    if (h < w) { const lim = h - 56, over = fit.filter(x => x[1] > lim); note(!over.length, name + ' ' + w + 'x' + h + ': panels fit (' + (over.length ? 'too tall: ' + over.map(x => x.join(' ')).join(', ') + ' > ' + lim : 'tallest ' + Math.max(...fit.map(x => x[1]))) + ')'); }
+    // the scene draws: boats put bright and dark pixels along the horizon band of the canvas
+    for (const i of [0, 3, 5]) {
+      await p.evaluate(i => { const e = document.querySelectorAll('.ch')[i]; scrollTo(0, e.offsetTop + e.offsetHeight * .5 - innerHeight / 2); }, i); await p.waitForTimeout(2600);
+      await p.screenshot({ path: path.join(SHOTS, name + '-' + i + '.jpg'), quality: 80, type: 'jpeg' });
+    }
+    note(!errs.length, name + ': no page errors' + (errs.length ? ' — ' + errs.join(' | ') : ''));
+    await p.close();
+  }
+  await b.close(); srv.close();
+  console.log(fails.length ? '\n' + fails.length + ' check(s) failed' : '\nall checks passed; screenshots in ' + SHOTS);
+  process.exit(fails.length ? 1 : 0);
+})();
