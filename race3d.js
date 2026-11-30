@@ -175,7 +175,7 @@ void main(){
     else if(uKP.x<2.5){ if(k.x+k.y*.85>1.22) base=uKite2; }
     else if(uKP.x<3.5){ if(k.x<.2) base=uKite2; }
     else { if(abs(k.y-.5-(k.x-.5)*.5)<.07) base=uKite2; }
-    if(uKP.y>-.5){ vec2 tq=vec2((k.x-.17)/.5,(k.y-.41)/.12); if(tq.x>0.&&tq.x<1.&&tq.y>0.&&tq.y<1.){ if(uKP.z<0.) tq.x=1.-tq.x; float a=texture(uWord,vec2(tq.x,(uKP.y+tq.y)*.25)).r; base=mix(base,uWordC,a); } }
+    if(uKP.y>-.5){ vec2 tq=vec2((k.x-.25)/.6,(k.y-.37)/.17); if(tq.x>0.&&tq.x<1.&&tq.y>0.&&tq.y<1.){ if(uKP.z<0.) tq.x=1.-tq.x; float a=texture(uWord,vec2(tq.x,(uKP.y+tq.y)*.25)).r; base=mix(base,uWordC,a); } }
     trans=.9; }
   else if(part==7.||part==8.){ float id=floor(vL.z*1.1+7.); float hh=h21(vec2(id,3.));
     base=hh<.35?vec3(.04,.06,.13):hh<.6?vec3(.42,.05,.04):hh<.85?vec3(.11,.11,.12):vec3(.62,.63,.62);
@@ -428,6 +428,8 @@ void main(){
   })();
   var TEND = (NS - 1) * DT, TR = Math.min.apply(null, FLEET.map(function (b) { return b.round; })), TF = Math.max.apply(null, FLEET.map(function (b) { return b.fin; }));
   // chase boat: follows upwind at the fleet's speed, then backs downwind ahead of the fleet
+  // mid-run the chase boat closes on the leader so the kites fill the frame
+  function hero(t) { var u = (t - (TR + (TF - TR) * .55)) / 24; return Math.exp(-u * u); }
   var CAM = [], cz = 0, cx = 0;
   (function () {
     var c0 = SIM[0].reduce(function (s, r) { return s + r[1]; }, 0) / NF; cz = c0 - 105;
@@ -435,11 +437,11 @@ void main(){
       // frame the whole fleet upwind; once boats round, frame the leading pack so the kites read
       var t = k * DT, mx = 0, mzz = 0, mn = 1e9, xa = 1e9, xb = -1e9;
       var ord = SIM[k].map(function (r, i) { return [t > FLEET[i].round ? 1280 - r[1] : r[1], i]; }).sort(function (p, q) { return q[0] - p[0]; });
-      var KN = t < TR - 50 ? NF : Math.min(NF, 4), lead = ord.slice(0, KN).map(function (o) { return SIM[k][o[1]]; });
-      var wsum = 0; lead.forEach(function (r, j) { var w = KN < NF ? [1, .8, .6, .45][j] : 1; wsum += w; mx += r[0] * w; mzz += r[1] * w; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); }); mx /= wsum; mzz /= wsum;
-      var fit = NF > 3 ? Math.max(80, Math.min(KN < NF ? 165 : 200, (xb - xa) * (KN < NF ? 1.5 : 1.2) + 45)) : Math.max(95, Math.min(300, (xb - xa) * 2.1 + 40));
+      var KN = t < TR - 50 ? NF : Math.min(NF, 3), lead = ord.slice(0, KN).map(function (o) { return SIM[k][o[1]]; });
+      var wsum = 0; lead.forEach(function (r, j) { var w = KN < NF ? [1, .8 - .5 * hero(t), .6 - .45 * hero(t), .45][j] : 1; wsum += w; mx += r[0] * w; mzz += r[1] * w; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); }); mx /= wsum; mzz /= wsum;
+      var fit = NF > 3 ? Math.max(KN < NF ? 58 : 80, Math.min(KN < NF ? 120 : 200, (xb - xa) * (KN < NF ? 1.25 : 1.2) + (KN < NF ? 34 : 45))) : Math.max(95, Math.min(300, (xb - xa) * 2.1 + 40));
       var down = Math.min(1, Math.max(0, (t - TR - 4) / 26)); down = down * down * (3 - 2 * down);
-      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - Math.max(90, fit * .9) + 15 * near) * down, pz = cz;
+      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - (NF > 3 ? Math.max(60, fit * .9) * (1 - .36 * hero(t)) : Math.max(90, fit * .9)) + 15 * near) * down, pz = cz;
       cz += (want - cz) * DT / 7; cx += (mx * .8 - cx) * DT / 10; CAM.push([cx, cz, (cz - pz) / DT, mx, mzz]);
     }
   })();
@@ -481,16 +483,16 @@ void main(){
     // larger fleets: fit the boats into the open water between the text panel and the rail (desktop),
     // or across the whole frame (phone); upwind frame everyone, downwind the leading four
     if (NF > 3) {
-      var k = .5 * canvas.clientWidth / canvas.clientHeight / FOC, wl = portrait ? Math.atan(-.8 * k) : Math.atan(-.12 * k), wr = portrait ? Math.atan(.8 * k) : Math.atan(.6 * k);
+      var k = .5 * canvas.clientWidth / canvas.clientHeight / FOC, wl = portrait ? Math.atan(-.8 * k) : Math.atan(.03 * k), wr = portrait ? Math.atan(.8 * k) : Math.atan(.6 * k);
       var ord = S.boats.map(function (r, i) { return [Tset > FLEET[i].round ? 1280 - r[1] : r[1], r]; }).sort(function (p, q) { return q[0] - p[0]; });
-      var set = Tset < TR - 50 ? ord : ord.slice(0, 4), bl = 1e9, br = -1e9, b0 = Math.atan2(mx - C[0], mzz - C[1]);
+      var set = Tset < TR - 50 ? ord : ord.slice(0, 3), bl = 1e9, br = -1e9, b0 = Math.atan2(mx - C[0], mzz - C[1]);
       // when the boats spread wider than the window, the chase boat drops back until they fit
       function brg(o, c) { var d = Math.atan2(o[1][0] - c[0], o[1][1] - c[1]) - b0; return Math.atan2(Math.sin(d), Math.cos(d)); }
       function span(st, c) { var lo = 1e9, hi = -1e9; st.forEach(function (o) { var d = brg(o, c); lo = Math.min(lo, d); hi = Math.max(hi, d); }); return [lo, hi]; }
       // stragglers may sit behind the glass; drop the boats furthest back until the rest fit (keep at least three)
       set = set.slice(); while (set.length > 3) { var sp0 = span(set, C); if (sp0[1] - sp0[0] <= (wr - wl) * .95) break; set.pop(); }
       var sx = 0, sz = 0, pl = 1e9, pr = -1e9; set.forEach(function (o) { sx += o[1][0] / set.length; sz += o[1][1] / set.length; var d = brg(o, C); pl = Math.min(pl, d); pr = Math.max(pr, d); });
-      var D = Math.hypot(sx - C[0], sz - C[1]) || 1, win = (wr - wl) * .95, back = pr - pl > win ? Math.min(220, D * ((pr - pl) / win - 1)) : 0, fd = Math.min(.25, (now - (lastNow || now)) / 1000);
+      var D = Math.hypot(sx - C[0], sz - C[1]) || 1, win = (wr - wl) * .95, back = pr - pl > win ? Math.min(Tset > TR + 20 ? 70 * (1 - hero(Tset)) : 220, D * ((pr - pl) / win - 1)) : 0, fd = Math.min(.25, (now - (lastNow || now)) / 1000);
       backS += (back - backS) * Math.min(1, fd * .7);
       C = [C[0] - (sx - C[0]) / D * backS, C[1] - (sz - C[1]) / D * backS, C[2], C[3], C[4]]; b0 = Math.atan2(mx - C[0], mzz - C[1]);
       set.forEach(function (o) { var d = Math.atan2(o[1][0] - C[0], o[1][1] - C[1]) - b0; d = Math.atan2(Math.sin(d), Math.cos(d)); bl = Math.min(bl, d); br = Math.max(br, d); });
