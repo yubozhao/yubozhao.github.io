@@ -37,6 +37,7 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 .box::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;padding:1.2px;background:linear-gradient(140deg,rgba(255,255,255,.95),rgba(255,255,255,.2) 28%,rgba(255,255,255,0) 52%,rgba(255,255,255,.3) 82%,rgba(255,255,255,.7));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
 .box::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(420px 260px at var(--lx,18%) var(--ly,0%),rgba(255,255,255,.1),rgba(255,255,255,0) 70%);pointer-events:none;transition:background-position .3s}
 .box>:first-child{margin-top:0}
+.clock{font-size:12px!important;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)!important;margin-top:28px!important}
 .items{display:flex;flex-direction:column;margin-top:22px;border-top:1px solid rgba(255,255,255,.22)}
 .items a{display:grid;grid-template-columns:1fr auto;column-gap:18px;row-gap:3px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none}
 .items a b{font:400 clamp(17px,1.45vw,20px)/1.3 'Cormorant Garamond',Georgia,serif;font-weight:500}
@@ -77,20 +78,20 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 <script>
 var el = BO.el;
 var CH = [
-  { id: 'intro', when: 'Founder and CEO, Isoform', rail: 'Bo Yu', h: 'Bo Yu', p: 'I build Isoform, an open-source personal AI. It lives on your computer and works ahead of you. I have been writing software for twenty years.', idx: true },
-  { id: 'building', when: 'Now', rail: 'Building', h: 'Building', items: [
-    ['Isoform', 'Open-source personal AI for your Mac. It learns how you work and does the next thing before you ask.', 'https://isoform.ai', 'isoform.ai'],
-    ['Doomscroll', 'Your feed, remembered. An iPhone app that keeps the posts you paused on across six apps.', 'https://usedoomscroll.com', 'usedoomscroll.com'],
-    ['Isoform on GitHub', 'The source, in the open.', 'https://github.com/yubozhao/isoform', 'github.com'] ] },
+  { id: 'intro', when: 'Founder and CEO, Isoform', rail: 'Bo Yu', h: 'Bo Yu', p: 'I build software that does the work before you ask. Right now that is Isoform, an open-source personal AI that lives on your computer. I have been writing software for twenty years.', idx: true },
+  { id: 'opensource', when: 'Now', rail: 'Open source', h: 'Open source', items: [
+    ['Isoform', 'Personal AI for your Mac. It learns how you work and does the next thing before you ask.', 'https://github.com/yubozhao/isoform', 'github.com/yubozhao/isoform'],
+    ['BentoML', 'Run any AI model in production. Thousands of companies use it.', 'https://github.com/bentoml/BentoML', 'github.com/bentoml'],
+    ['Doomscroll', 'A side project. Your feed, remembered: an iPhone app that keeps the posts you paused on.', 'https://usedoomscroll.com', 'usedoomscroll.com'] ] },
   { id: 'writing', when: 'Think in Public, on Substack', rail: 'Writing', h: 'Writing', p: 'Essays on AI, software and pricing.', posts: [
     ['Polio, Bloatware, and Vibe Coding, Nineteen Months Later', 'People changed faster than software.', 'https://bozhao.substack.com/p/polio-bloatware-and-vibe-coding-nineteen', 'Nov 2026'],
     ['The Session Is the Unit of Work', 'What rebuilding Manus with Manus says about my own week.', 'https://bozhao.substack.com/p/the-session-is-the-unit-of-work', 'Oct 2026'],
     ['The Forward-Deployed Engineer Was a Patch', 'Isoform was always a product company.', 'https://bozhao.substack.com/p/the-forward-deployed-engineer-was', 'Oct 2026'],
     ['A Self-Portrait That Goes to Work', 'Everyone deserves an agentic version of themselves.', 'https://bozhao.substack.com/p/a-self-portrait-that-goes-to-work', 'Oct 2026'],
     ['The Case for Building Less', 'Agents change what is worth building yourself.', 'https://bozhao.substack.com/p/the-case-for-building-less', 'Oct 2026'] ], all: ['All writing', 'https://bozhao.substack.com/archive'] },
-  { id: 'clients', when: 'Isoform, first two years', rail: 'Client work', h: 'Software in days, not months', p: 'For its first two years, Isoform sold the product as a service. We built custom software for mid-market companies owned by private equity firms. Agents wrote the code and our engineers checked it.', num: [['12\u00a0weeks\u00a0→ 7\u00a0days', 'A project that usually takes a software team three months, we delivered in about a week and a half.'], ['Half the engineers', 'Clients needed half as many engineers, or fewer, to ship the same work.']] },
-  { id: 'bentoml', when: 'Co-founder, seven years', rail: 'BentoML', h: 'BentoML', p: 'I co-founded BentoML and ran it for seven years. It is open-source software for running AI models in production. Samsung Next backed it, and Modular acquired it in 2026.', num: [['Thousands of companies', 'used BentoML to run their AI models in production.'], ['4× in one year', 'Our open-source community grew four times over in a single year.']], go: ['github.com/bentoml', 'https://github.com/bentoml/BentoML'] },
-  { id: 'first', when: 'Before that', rail: 'First apps', h: 'Where it started', p: 'Born in Beijing, raised in Louisiana. I left college after my second year to build the first iPhone app for fans inside a sports stadium. Then Axiom, a search engine made of your friends’ posts.', num: [['70% of the stadium', 'More than seven in ten fans at the game used the app.']] },
+  { id: 'clients', when: 'Isoform, first two years', rail: 'Client work', h: 'Software in days, not months', p: 'For its first two years, Isoform sold the product as a service to mid-market companies owned by private equity firms. Agents wrote the code and our engineers checked it. Work that usually takes a software team three months, we delivered in about a week and a half, with half the engineers.' },
+  { id: 'bentoml', when: 'Co-founder, seven years', rail: 'BentoML', h: 'BentoML', p: 'I co-founded BentoML and ran it for seven years. It is open-source software for running AI models in production, and thousands of companies use it. Samsung Next backed it, and Modular acquired it in 2026.', go: ['github.com/bentoml', 'https://github.com/bentoml/BentoML'] },
+  { id: 'first', when: 'Before that', rail: 'First apps', h: 'Where it started', p: 'Born in Beijing, raised in Louisiana. I left college after my second year to build the first iPhone app for fans inside a sports stadium, and more than seven in ten fans at the game used it. Then Axiom, a search engine made of your friends’ posts.' },
   { id: 'contact', when: 'Contact', rail: 'Contact', h: 'Find me', p: 'On the weekend I sail bow on a J/105 on San Francisco Bay.', contact: true }
 ];
 var root = document.getElementById('chapters'), rail = document.getElementById('rail');
@@ -105,7 +106,7 @@ CH.forEach(function (c, i) {
   if (c.go) k.push(el('a', { 'class': 'go in', href: c.go[1], text: c.go[0] + ' →' }));
   if (c.idx) { var x = el('div', { 'class': 'idx in' }); CH.slice(1).forEach(function (o) { var lead = ''; x.appendChild(el('a', { href: '#' + o.id }, [el('span', { text: o.rail }), el('span', { text: lead || '' })])); }); k.push(x); }
   if (c.essays) { var e = el('div', { 'class': 'essays in' }); BO.essays.slice(0, c.essays).forEach(function (w) { e.appendChild(el('a', { href: BO.sub }, [el('b', { text: w[0] }), el('i', { text: w[1] })])); }); e.appendChild(el('a', { href: BO.sub }, [el('b', { text: 'All essays' }), el('i', { text: BO.essays.length + ' →' })])); k.push(e); }
-  if (c.contact) { if (BO.mail) k.push(el('a', { 'class': 'mail in', href: 'mailto:' + BO.mail, text: BO.mail })); var l = el('div', { 'class': 'links in' }); BO.links.slice(1).concat([['Substack', '', BO.sub]]).forEach(function (o) { l.appendChild(el('a', { href: o[2], text: o[0] })); }); k.push(l); }
+  if (c.contact) { if (BO.mail) k.push(el('a', { 'class': 'mail in', href: 'mailto:' + BO.mail, text: BO.mail })); var l = el('div', { 'class': 'links in' }); BO.links.slice(1).concat([['Substack', '', BO.sub]]).forEach(function (o) { l.appendChild(el('a', { href: o[2], text: o[0] })); }); k.push(l); k.push(el('p', { 'class': 'clock in', id: 'sfclock' })); }
   var bx = el('div', { 'class': 'box' }); k.forEach(function (n) { bx.appendChild(n); }); s.appendChild(bx); root.appendChild(s);
   rail.appendChild(el('a', { href: '#' + c.id }, [el('span', { text: c.rail }), el('i')]));
 });
@@ -119,6 +120,7 @@ fetch('posts.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.j
   var all = box.querySelector('a.all'); box.querySelectorAll('a:not(.all)').forEach(function (a) { a.remove(); });
   d.posts.slice(0, 5).forEach(function (x) { box.insertBefore(el('a', { href: x.url }, [el('b', { text: x.title }), el('i', { text: x.date }), el('span', { text: x.line })]), all); });
 }).catch(function () {});
+(function tick() { var c = document.getElementById('sfclock'); if (c) c.textContent = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }).format(new Date()).toLowerCase() + ' in San Francisco'; setTimeout(tick, 20000); })();
 // Liquid glass: the highlight follows the pointer, like light moving across glass.
 addEventListener('pointermove', function (e) { document.querySelectorAll('.box').forEach(function (b) { var r = b.getBoundingClientRect(); b.style.setProperty('--lx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); b.style.setProperty('--ly', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }); }, { passive: true });
 // Lens: in Chromium the glass edge bends what is behind it (an SVG displacement map per panel). Safari keeps the clear glass.

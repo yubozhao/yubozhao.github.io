@@ -46,7 +46,7 @@ float caps(vec2 w,float ts,out float resid){
   vec2 q=w+uOff, pe=vec2(WD.y,-WD.x);
   float big=smoothstep(-.1,.3,sea(w,3));
   float k=.75, ph=dot(q,WD)*k+uT*sqrt(9.81*k)+vn(q*.25)*2.6;
-  float cyc=ph/6.2832-.25, ci=floor(cyc), fc=fract(cyc);
+  float cyc=ph/6.2832+.25, ci=floor(cyc), fc=fract(cyc);
   float s=dot(q,pe)/(4.+2.*h21(vec2(ci,1.)))+ci*.37, si=floor(s), fs=fract(s);
   float r=h21(vec2(ci,si)), r2=h21(vec2(si,ci)+7.);
   float life=fract(uT/7.5+r2);
@@ -55,9 +55,9 @@ float caps(vec2 w,float ts,out float resid){
   float near=1.-smoothstep(30.,110.,ts);
   float lace=fbm(q*2.3+uT*vec2(.2,-.12))*.65+mix(.5,fbm(q*7.+uT*vec2(-.25,.2)),near)*.35;
   float seg=smoothstep(0.,.22+.1*lace,fs)*smoothstep(1.,.78-.1*lace,fs);
-  float lam=6.2832/k, dc=min(fc,1.-fc)*lam, bh=fc*lam;
+  float lam=6.2832/k, dc=abs(fc-.5)*lam, bh=(fc-.5)*lam;
   float core=on*env*seg*smoothstep(.75,.15,dc+(lace-.5)*1.4);
-  float trail=on*env2*seg*step(fc,.5)*smoothstep(3.5,0.,bh+(lace-.5)*2.5)*smoothstep(.45,.6,lace);
+  float trail=on*env2*seg*smoothstep(-.2,.3,bh)*smoothstep(3.5,0.,bh+(lace-.5)*2.5)*smoothstep(.45,.6,lace);
   float row=1.-abs(vn(vec2(dot(q,pe)*.55,dot(q,WD)*.035)+3.)*2.-1.);
   resid=(trail*.55+smoothstep(.92,.995,row)*smoothstep(.52,.66,lace)*.16)*(1.-smoothstep(80.,260.,ts))*uWind;
   return core*uWind;
