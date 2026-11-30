@@ -1,4 +1,4 @@
-// Race3D: three J/105s racing a windward-leeward on a breezy Bay. WebGL2.
+// Race3D: a fleet of J/105s racing a windward-leeward on a breezy Bay. WebGL2.
 // World units are meters. x right, y up, z upwind (the wind blows from +z).
 // The camera rides a chase boat that follows the fleet; the water streams past it.
 window.Race3D = function (canvas, opt) {
@@ -155,6 +155,7 @@ void main(){
 in vec3 vW; in vec3 vN; in vec3 vL; flat in float vPart; in vec2 vUV;
 uniform vec2 uR; uniform vec3 uCam; uniform vec3 uZen,uHor,uSunC,uDeep,uSun;
 uniform vec3 uHullC,uSailC,uKiteC,uStripe; uniform float uMir;
+uniform vec3 uKite2,uWordC,uKP; uniform sampler2D uWord;
 out vec4 o;
 void main(){
   if(vW.y<sea(vW.xz,4)) discard;
@@ -168,7 +169,14 @@ void main(){
   else if(part==3.||part==12.||part==9.){ base=vec3(.08,.085,.09); gloss=.35; }
   else if(part==4.||part==5.){ base=uSailC; trans=.55; if(part==4.&&abs(fract(vUV.y*5.2)-.5)>.485) base*=.88; }
   else if(part==13.){ base=vec3(1.,.36,.06); if(vL.y>1.55&&vL.y<1.72) base=vec3(.9); gloss=.45; }
-  else if(part==6.){ base=uKiteC; if(vUV.y>.62&&vUV.y<.8) base=mix(base,vec3(.92),.85); trans=.9; }
+  else if(part==6.){ vec2 k=vUV; base=uKiteC;
+    if(uKP.x<.5){ if(k.y>.62&&k.y<.8) base=uKite2; }
+    else if(uKP.x<1.5){ if(k.y>.7) base=uKite2; }
+    else if(uKP.x<2.5){ if(k.x+k.y*.85>1.22) base=uKite2; }
+    else if(uKP.x<3.5){ if(k.x<.2) base=uKite2; }
+    else { if(abs(k.y-.5-(k.x-.5)*.5)<.07) base=uKite2; }
+    if(uKP.y>-.5){ vec2 tq=vec2((k.x-.17)/.5,(k.y-.41)/.12); if(tq.x>0.&&tq.x<1.&&tq.y>0.&&tq.y<1.){ if(uKP.z<0.) tq.x=1.-tq.x; float a=texture(uWord,vec2(tq.x,(uKP.y+tq.y)*.25)).r; base=mix(base,uWordC,a); } }
+    trans=.9; }
   else if(part==7.||part==8.){ float id=floor(vL.z*1.1+7.); float hh=h21(vec2(id,3.));
     base=hh<.35?vec3(.04,.06,.13):hh<.6?vec3(.42,.05,.04):hh<.85?vec3(.11,.11,.12):vec3(.62,.63,.62);
     if(fract(vUV.x)>.5) base=vec3(.55,.42,.34)*.8; }
@@ -194,6 +202,21 @@ void main(){
   var PS = prog(VS_Q, SEA_FS), PB = prog(BOAT_VS, BOAT_FS);
   function U(p) { var o = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (var i = 0; i < n; i++) { var a = gl.getActiveUniform(p, i), nm = a.name.replace('[0]', ''); o[nm] = gl.getUniformLocation(p, nm); } return o; }
   var US = U(PS), UB = U(PB);
+  // spinnaker wordmarks: one row each in a 4-row atlas (row 0 at the bottom)
+  var WORDS = opt.words || ['ISOFORM', 'BENTOML', 'AXIOM'], WT = gl.createTexture();
+  (function () {
+    var c = document.createElement('canvas'); c.width = 1024; c.height = 1024; var x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 1024); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    WORDS.slice(0, 4).forEach(function (w, i) {
+      var fs = 190; x.font = '800 ' + fs + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '6px';
+      var m = x.measureText(w).width; if (m > 940) { fs = Math.floor(fs * 940 / m); x.font = '800 ' + fs + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; }
+      x.fillText(w, 512, (3 - i) * 256 + 134);
+    });
+    gl.bindTexture(gl.TEXTURE_2D, WT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  })();
 
   // ---------- geometry (meters, leeward camber built to +x) ----------
   var GP = [], GN = [], GL = [], GA = [], LP = [], LN = [], LL = [], LA = [];
@@ -294,11 +317,21 @@ void main(){
     var HULLS = [[.86, .87, .88], [.035, .055, .12], [.88, .88, .87], [.12, .13, .14], [.86, .86, .84], [.42, .05, .05], [.9, .9, .9], [.05, .2, .18]];
     var STRIPES = [[.06, .1, .25], [.85, .86, .86], [.55, .08, .06], [.85, .7, .2], [.05, .3, .2], [.9, .9, .9], [.1, .1, .1], [.9, .9, .9]];
     var SAILS = [[.9, .89, .86], [.42, .43, .45], [.9, .9, .88], [.2, .2, .22], [.9, .89, .86], [.88, .88, .86], [.4, .41, .43], [.9, .9, .88]];
-    var KITES = [[.62, .07, .06], [.08, .17, .42], [.86, .66, .14], [.1, .1, .12], [.08, .45, .3], [.92, .92, .9], [.55, .2, .55], [.95, .45, .1]];
+    // spinnakers: [main color, second color, pattern (0 band, 1 head, 2 diagonal, 3 luff panel, 4 slash), wordmark row or -1, wordmark color]
+    var KITES = [
+      [[.03, .035, .05], [.92, .92, .9], 3, 0, [.95, .95, .93]],
+      [[.95, .42, .07], [.06, .1, .3], 1, -1],
+      [[.06, .16, .48], [.92, .92, .9], 1, 1, [.96, .96, .94]],
+      [[.92, .92, .9], [.7, .06, .07], 2, -1],
+      [[.72, .06, .07], [.95, .95, .93], 3, 2, [.97, .97, .95]],
+      [[.95, .76, .1], [.04, .05, .07], 0, -1],
+      [[.05, .42, .36], [.95, .95, .93], 4, -1],
+      [[.42, .15, .55], [.95, .75, .15], 2, -1]];
     FLEET = [];
     for (var fi = 0; fi < opt.fleet; fi++) {
-      var r1 = Math.sin(fi * 12.9898) * 43758.5453; r1 -= Math.floor(r1);
-      FLEET.push({ x: -84 + fi * 24 + (r1 - .5) * 6, z: -fi * 1.5 - r1 * 4, spd: 1 - fi * .011 - r1 * .006, wu: [70, 115, 45, 95, 60, 130, 80, 40][fi % 8], wd: [85, 50, 120, 70, 100, 60, 110, 90][fi % 8], hull: HULLS[fi % 8], stripe: STRIPES[fi % 8], sail: SAILS[fi % 8], kite: KITES[fi % 8] });
+      var r1 = Math.sin(fi * 12.9898) * 43758.5453; r1 -= Math.floor(r1); var K = KITES[fi % 8];
+      var sp = 24;
+      FLEET.push({ x: -sp * (opt.fleet - 1) / 2 + fi * sp + (r1 - .5) * 6, z: -fi * 1.5 - r1 * 4, spd: 1 - fi * .011 - r1 * .006, wu: [70, 115, 45, 95, 60, 130, 80, 40][fi % 8], wd: opt.fleet > 5 ? [62, 50, 72, 56, 78, 60, 68, 54][fi % 8] : [85, 50, 120, 70, 100, 60, 110, 90][fi % 8], hull: HULLS[fi % 8], stripe: STRIPES[fi % 8], sail: SAILS[fi % 8], kite: K[0], kite2: K[1], kp: K[2], word: K[3], wordC: K[4] || [1, 1, 1] });
     }
   }
   var NF = FLEET.length;
@@ -399,18 +432,22 @@ void main(){
   (function () {
     var c0 = SIM[0].reduce(function (s, r) { return s + r[1]; }, 0) / NF; cz = c0 - 105;
     for (var k = 0; k < NS; k++) {
-      var t = k * DT, mx = 0, mzz = 0, mn = 1e9, xa = 1e9, xb = -1e9; SIM[k].forEach(function (r) { mx += r[0] / NF; mzz += r[1] / NF; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); });
-      var fit = Math.max(95, Math.min(300, (xb - xa) * 2.1 + 40));
+      // frame the whole fleet upwind; once boats round, frame the leading pack so the kites read
+      var t = k * DT, mx = 0, mzz = 0, mn = 1e9, xa = 1e9, xb = -1e9;
+      var ord = SIM[k].map(function (r, i) { return [t > FLEET[i].round ? 1280 - r[1] : r[1], i]; }).sort(function (p, q) { return q[0] - p[0]; });
+      var KN = t < TR - 50 ? NF : Math.min(NF, 4), lead = ord.slice(0, KN).map(function (o) { return SIM[k][o[1]]; });
+      var wsum = 0; lead.forEach(function (r, j) { var w = KN < NF ? [1, .8, .6, .45][j] : 1; wsum += w; mx += r[0] * w; mzz += r[1] * w; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); }); mx /= wsum; mzz /= wsum;
+      var fit = NF > 3 ? Math.max(80, Math.min(KN < NF ? 165 : 200, (xb - xa) * (KN < NF ? 1.5 : 1.2) + 45)) : Math.max(95, Math.min(300, (xb - xa) * 2.1 + 40));
       var down = Math.min(1, Math.max(0, (t - TR - 4) / 26)); down = down * down * (3 - 2 * down);
       var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - Math.max(90, fit * .9) + 15 * near) * down, pz = cz;
-      cz += (want - cz) * DT / 7; cx += (mx * .8 - cx) * DT / 10; CAM.push([cx, cz, (cz - pz) / DT]);
+      cz += (want - cz) * DT / 7; cx += (mx * .8 - cx) * DT / 10; CAM.push([cx, cz, (cz - pz) / DT, mx, mzz]);
     }
   })();
 
   function sample(T) {
     T = Math.max(0, Math.min(TEND, T)); var f = T / DT, i = Math.min(NS - 2, Math.floor(f)), a = f - i;
     var b = SIM[i].map(function (r, j) { var s = SIM[i + 1][j]; return r.map(function (v, m) { if (m === 2) { var d = s[2] - v; d = Math.atan2(Math.sin(d), Math.cos(d)); return v + d * a; } return m === 6 || m === 11 ? (a < .5 ? v : s[m]) : v + (s[m] - v) * a; }); });
-    var c = CAM[i], c2 = CAM[i + 1]; return { boats: b, cam: [c[0] + (c2[0] - c[0]) * a, c[1] + (c2[1] - c[1]) * a, c[2]] };
+    var c = CAM[i], c2 = CAM[i + 1]; return { boats: b, cam: [c[0] + (c2[0] - c[0]) * a, c[1] + (c2[1] - c[1]) * a, c[2], c[3] + (c2[3] - c[3]) * a, c[4] + (c2[4] - c[4]) * a] };
   }
 
   // ---------- frame ----------
@@ -428,7 +465,7 @@ void main(){
   }
   resize(); addEventListener('resize', resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   if (window.IntersectionObserver) new IntersectionObserver(function (en) { paused = !en[0].isIntersecting; }).observe(canvas);
-  var mouse = [.5, .5], sm = [.5, .5], yawS = null, lastNow = 0;
+  var mouse = [.5, .5], sm = [.5, .5], yawS = null, lastNow = 0, backS = 0;
   addEventListener('pointermove', function (e) { mouse = [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; });
   var PAL = { zen: [.17, .4, .71], hor: [.78, .84, .89], sunC: [1, .93, .8], cloud: [.99, .98, .95], deep: [.015, .072, .125] };
   var SUN = (function () { var v = [-.5, .4, .77], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
@@ -438,10 +475,31 @@ void main(){
     if (paused || hold) return;
     var t = (now - t0) / 1000 + 30, S = sample(Tset), C = S.cam;
     sm[0] += (mouse[0] - sm[0]) * .03; sm[1] += (mouse[1] - sm[1]) * .03;
-    var mx = 0, mzz = 0; S.boats.forEach(function (r) { mx += r[0] / NF; mzz += r[1] / NF; });
+    var mx = C[3], mzz = C[4];
     var portrait = canvas.clientHeight > canvas.clientWidth, shift = portrait ? 0 : .2; FOC = portrait ? .55 : 1.25;
     var aim = Math.atan2(mx - C[0], mzz - C[1]) - shift;
-    var fdt = Math.min(.25, (now - (lastNow || now)) / 1000); lastNow = now; yawS = yawS == null ? aim : yawS + (aim - yawS) * Math.min(1, fdt * 1.3);
+    // larger fleets: fit the boats into the open water between the text panel and the rail (desktop),
+    // or across the whole frame (phone); upwind frame everyone, downwind the leading four
+    if (NF > 3) {
+      var k = .5 * canvas.clientWidth / canvas.clientHeight / FOC, wl = portrait ? Math.atan(-.8 * k) : Math.atan(-.12 * k), wr = portrait ? Math.atan(.8 * k) : Math.atan(.6 * k);
+      var ord = S.boats.map(function (r, i) { return [Tset > FLEET[i].round ? 1280 - r[1] : r[1], r]; }).sort(function (p, q) { return q[0] - p[0]; });
+      var set = Tset < TR - 50 ? ord : ord.slice(0, 4), bl = 1e9, br = -1e9, b0 = Math.atan2(mx - C[0], mzz - C[1]);
+      // when the boats spread wider than the window, the chase boat drops back until they fit
+      function brg(o, c) { var d = Math.atan2(o[1][0] - c[0], o[1][1] - c[1]) - b0; return Math.atan2(Math.sin(d), Math.cos(d)); }
+      function span(st, c) { var lo = 1e9, hi = -1e9; st.forEach(function (o) { var d = brg(o, c); lo = Math.min(lo, d); hi = Math.max(hi, d); }); return [lo, hi]; }
+      // stragglers may sit behind the glass; drop the boats furthest back until the rest fit (keep at least three)
+      set = set.slice(); while (set.length > 3) { var sp0 = span(set, C); if (sp0[1] - sp0[0] <= (wr - wl) * .95) break; set.pop(); }
+      var sx = 0, sz = 0, pl = 1e9, pr = -1e9; set.forEach(function (o) { sx += o[1][0] / set.length; sz += o[1][1] / set.length; var d = brg(o, C); pl = Math.min(pl, d); pr = Math.max(pr, d); });
+      var D = Math.hypot(sx - C[0], sz - C[1]) || 1, win = (wr - wl) * .95, back = pr - pl > win ? Math.min(220, D * ((pr - pl) / win - 1)) : 0, fd = Math.min(.25, (now - (lastNow || now)) / 1000);
+      backS += (back - backS) * Math.min(1, fd * .7);
+      C = [C[0] - (sx - C[0]) / D * backS, C[1] - (sz - C[1]) / D * backS, C[2], C[3], C[4]]; b0 = Math.atan2(mx - C[0], mzz - C[1]);
+      set.forEach(function (o) { var d = Math.atan2(o[1][0] - C[0], o[1][1] - C[1]) - b0; d = Math.atan2(Math.sin(d), Math.cos(d)); bl = Math.min(bl, d); br = Math.max(br, d); });
+      // centre the set in the window; if it is wider than the window, keep the leader in view
+      aim = br - bl <= wr - wl ? b0 + (bl + br) / 2 - (wl + wr) / 2 : b0 + br - wr;
+      var dl = Math.atan2(ord[0][1][0] - C[0], ord[0][1][1] - C[1]) - aim; dl = Math.atan2(Math.sin(dl), Math.cos(dl));
+      if (dl < wl) aim -= wl - dl; else if (dl > wr) aim += dl - wr;
+    }
+    var fdt = Math.min(.5, (now - (lastNow || now)) / 1000); lastNow = now; yawS = yawS == null ? aim : yawS + (aim - yawS) * Math.min(1, fdt * (NF > 3 ? 2 : 1.3));
     var yaw = yawS + (sm[0] - .5) * .1, pitch = .045 + (sm[1] - .5) * .03 + Math.sin(t * .83) * .012, roll = Math.sin(t * .61) * .018 + Math.sin(t * 1.37) * .006;
     var F = rot(rot([0, 0, 1], 0, pitch), 1, yaw), R = rot(rot(rot([1, 0, 0], 2, roll), 0, pitch), 1, yaw), Up = rot(rot(rot([0, 1, 0], 2, roll), 0, pitch), 1, yaw);
     var cam = [0, 2.8 + .22 * Math.sin(t * .9) + .08 * Math.sin(t * 1.9), 0];
@@ -466,11 +524,16 @@ void main(){
     gl.uniform2f(UB.uR, w, h); gl.uniform1f(UB.uT, t); gl.uniform2f(UB.uOff, off[0], off[1]); gl.uniform1f(UB.uWind, 1); gl.uniform1f(UB.uMir, mir); gl.uniform1f(UB.uFoc, FOC);
     gl.uniform3fv(UB.uCam, cam); gl.uniform3fv(UB.uCR, R); gl.uniform3fv(UB.uCU, Up); gl.uniform3fv(UB.uCF, F);
     gl.uniform3fv(UB.uZen, PAL.zen); gl.uniform3fv(UB.uHor, PAL.hor); gl.uniform3fv(UB.uSunC, PAL.sunC); gl.uniform3fv(UB.uDeep, PAL.deep); gl.uniform3fv(UB.uSun, SUN);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, WT); gl.uniform1i(UB.uWord, 1); gl.activeTexture(gl.TEXTURE0);
     S.boats.forEach(function (r, i) {
       var B = FLEET[i];
       gl.uniform4f(UB.uBp, bps[i][0], bps[i][1], r[2], r[3]);
       gl.uniform4f(UB.uS, r[4], r[5], r[6], r[7]); gl.uniform4f(UB.uK, r[8], r[9], r[10], r[11]);
       gl.uniform3fv(UB.uHullC, B.hull); gl.uniform3fv(UB.uStripe, B.stripe); gl.uniform3fv(UB.uSailC, B.sail); gl.uniform3fv(UB.uKiteC, B.kite);
+      // which way the kite's luff-to-leech chord runs on screen, so a wordmark always reads left to right
+      var h = r[2], cxl = 2.4 * r[7], czl = -6.7, wx = cxl * Math.cos(h) + czl * Math.sin(h), wz = -cxl * Math.sin(h) + czl * Math.cos(h);
+      gl.uniform3fv(UB.uKite2, B.kite2 || [.92, .92, .9]); gl.uniform3fv(UB.uWordC, B.wordC || [1, 1, 1]);
+      gl.uniform3f(UB.uKP, B.kp == null ? 0 : B.kp, B.word == null ? -1 : B.word, wx * R[0] + wz * R[2] < 0 ? -1 : 1);
       gl.bindVertexArray(VB); gl.drawArrays(gl.TRIANGLES, 0, NB);
       gl.bindVertexArray(VL); gl.drawArrays(gl.LINES, 0, NL);
     });

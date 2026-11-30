@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b1a2c%27/%3E%3Cpath d=%27M33 10v34H15z%27 fill=%27%23f1efe8%27/%3E%3Cpath d=%27M36 16l13 28H36z%27 fill=%27%23f1efe8%27 opacity=%27.8%27/%3E%3Cpath d=%27M12 48h40l-5 6H17z%27 fill=%27%23f1efe8%27/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <script src="data.js?v=efd51960"></script>
-<script src="race3d.js?v=73a05dd3"></script>
+<script src="race3d.js?v=66ea12d0"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:#04070d;color:#fff;font:400 15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -130,7 +130,7 @@ CH.forEach(function (c, i) {
   var bx = el('div', { 'class': 'box' }); k.forEach(function (n) { bx.appendChild(n); }); s.appendChild(bx); root.appendChild(s);
   rail.appendChild(el('a', { href: '#' + c.id }, [el('span', { text: c.rail }), el('i')]));
 });
-var race = Race3D(document.getElementById('sea'), { scale: .72 }); if (race && matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(function () { race.setPaused(true); }, 1200); race = race, KEYS = race ? race.keys() : [0], prog = 0, target = 0, T = KEYS[0], idle = 0, last = performance.now();
+var race = Race3D(document.getElementById("sea"), { scale: .72, fleet: 8 }); if (race && matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(function () { race.setPaused(true); }, 1200); race = race, KEYS = race ? race.keys() : [0], prog = 0, target = 0, T = KEYS[0], idle = 0, last = performance.now();
 var secs = document.querySelectorAll('.ch'), links = rail.querySelectorAll('a');
 function onScroll() { var c = scrollY + innerHeight / 2, f = 0; secs.forEach(function (s, i) { var top = s.offsetTop, hgt = s.offsetHeight; if (c >= top) f = i + Math.min(1, (c - top) / hgt) - .5; }); target = Math.max(0, Math.min(secs.length - 1, f)); idle = 0; }
 addEventListener('scroll', onScroll, { passive: true }); onScroll(); prog = target;
