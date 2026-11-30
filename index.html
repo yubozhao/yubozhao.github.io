@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bo Yu</title>
 <meta name="description" content="Bo Yu has built through every platform shift since 2006. Now Isoform, an open-source personal AI. Before that, BentoML. Writing at Think in Public.">
-<meta property="og:title" content="Bo Yu"><meta property="og:description" content="I build Isoform, an open-source personal AI. It lives on your computer and works ahead of you."><meta property="og:image" content="https://yubozhao.github.io/og.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b1a2c">
+<link rel="canonical" href="https://yubozhao.github.io/">
+<meta property="og:type" content="profile"><meta property="og:url" content="https://yubozhao.github.io/"><meta property="og:site_name" content="Bo Yu"><meta property="og:title" content="Bo Yu, engineer and founder"><meta property="og:description" content="I have built through every platform shift since 2006. Today I build Isoform, an open-source personal AI that learns how you work."><meta property="og:image" content="https://yubozhao.github.io/og.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Sailboats racing under coloured spinnakers on San Francisco Bay, beside the name Bo Yu">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@bozhao"><meta name="twitter:title" content="Bo Yu, engineer and founder"><meta name="twitter:description" content="I have built through every platform shift since 2006. Today I build Isoform, an open-source personal AI that learns how you work."><meta name="twitter:image" content="https://yubozhao.github.io/og.jpg?v=3">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Bo Yu","alternateName":"Bozhao Yu","url":"https://yubozhao.github.io/","image":"https://yubozhao.github.io/og.jpg","jobTitle":"Founder and CEO","worksFor":{"@type":"Organization","name":"Isoform","url":"https://isoform.ai"},"homeLocation":{"@type":"Place","name":"San Francisco"},"sameAs":["https://x.com/bozhao","https://github.com/yubozhao","https://www.linkedin.com/in/bozhaoyu/","https://bozhao.substack.com","https://www.threads.net/@bozhaoy"]}</script><meta name="theme-color" content="#0b1a2c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b1a2c%27/%3E%3Cpath d=%27M33 10v34H15z%27 fill=%27%23f1efe8%27/%3E%3Cpath d=%27M36 16l13 28H36z%27 fill=%27%23f1efe8%27 opacity=%27.8%27/%3E%3Cpath d=%27M12 48h40l-5 6H17z%27 fill=%27%23f1efe8%27/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <script src="data.js?v=20c8bea4"></script>
-<script src="race3d.js?v=5dfc6e24"></script>
+<script src="race3d.js?v=d27f1813"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:#04070d;color:#fff;font:400 15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -84,7 +87,7 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 </style>
 </head>
 <body>
-<canvas id="sea" role="img" aria-label="Three J/105s racing upwind and down on a windy San Francisco Bay"></canvas>
+<canvas id="sea" role="img" aria-label="Eight J/105 sailboats racing on a windy San Francisco Bay: upwind to a mark, then downwind under coloured spinnakers to the finish line"></canvas>
 <div class="scrim"></div>
 <div class="bar"><b>Bo Yu</b><span><span class="city">San Francisco</span><button id="play" aria-pressed="false">Watch the race</button><button id="toc" aria-expanded="false">Contents</button></span></div>
 <nav id="sheet" aria-label="Contents"></nav>
@@ -137,6 +140,9 @@ CH.forEach(function (c, i) {
 });
 var race = Race3D(document.getElementById("sea"), { scale: .72, fleet: 8 }); if (race && matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(function () { race.setPaused(true); }, 1200); race = race, KEYS = race ? race.keys() : [0], prog = 0, target = 0, T = KEYS[0], idle = 0, last = performance.now();
 var secs = document.querySelectorAll('.ch'), links = rail.querySelectorAll('a');
+// keep the fleet in the open water between the text panels and the chapter list
+function openWater() { if (!race || !race.setWindow || innerWidth < 701 || innerHeight > innerWidth) return; var R = 0; document.querySelectorAll('.box').forEach(function (b) { R = Math.max(R, b.offsetLeft + b.offsetWidth); }); var rl = rail.getBoundingClientRect().left; race.setWindow((R + 36) / innerWidth * 2 - 1, (rl - 60) / innerWidth * 2 - 1); }
+addEventListener('resize', openWater); openWater(); setTimeout(openWater, 1500);
 function onScroll() { var c = scrollY + innerHeight / 2, f = 0; secs.forEach(function (s, i) { var top = s.offsetTop, hgt = s.offsetHeight; if (c >= top) f = i + Math.min(1, (c - top) / hgt) - .5; }); target = Math.max(0, Math.min(secs.length - 1, f)); idle = 0; }
 addEventListener('scroll', onScroll, { passive: true }); onScroll(); prog = target;
 // Writing stays current: posts.json is refreshed from the Substack feed by a scheduled GitHub job.

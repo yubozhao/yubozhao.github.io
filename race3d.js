@@ -180,7 +180,7 @@ void main(){
     else if(uKP.x<2.5){ if(k.x+k.y*.85>1.22) base=uKite2; }
     else if(uKP.x<3.5){ if(k.x<.2) base=uKite2; }
     else { if(abs(k.y-.5-(k.x-.5)*.5)<.07) base=uKite2; }
-    if(uKP.y>-.5){ vec2 tq=vec2((k.x-.25)/.6,(k.y-.37)/.17); if(tq.x>0.&&tq.x<1.&&tq.y>0.&&tq.y<1.){ if(uKP.z<0.) tq.x=1.-tq.x; float a=texture(uWord,vec2(tq.x,(uKP.y+tq.y)*.25)).r; base=mix(base,uWordC,a); } }
+    if(uKP.y>-.5){ vec2 tq=vec2((k.x-.21)/.5,(k.y-.38)/.145); if(tq.x>0.&&tq.x<1.&&tq.y>0.&&tq.y<1.){ if(uKP.z<0.) tq.x=1.-tq.x; float a=texture(uWord,vec2(tq.x,(uKP.y+tq.y)*.25)).r; base=mix(base,uWordC,a); } }
     trans=.9; }
   else if(part==7.||part==8.){ float id=floor(vL.z*1.1+7.); float hh=h21(vec2(id,3.));
     base=hh<.35?vec3(.04,.06,.13):hh<.6?vec3(.42,.05,.04):hh<.85?vec3(.11,.11,.12):vec3(.62,.63,.62);
@@ -469,7 +469,7 @@ void main(){
   }
 
   // ---------- frame ----------
-  var FOC = 1.25, DBG = /dbg/.test(location.search) ? 1 : 0, scale = opt.scale || .72, BASE = scale, ADAPT = opt.adaptive !== false && (!navigator.webdriver || /adapt/.test(location.search)), qLast = 0, qEma = 12, qRun = 0, qGood = 0, qUps = 0, RT = null, RW = 0, RH = 0, Tset = 10, t0 = performance.now(), paused = false, hold = false;
+  var FOC = 1.25, DBG = /dbg/.test(location.search) ? 1 : 0, scale = opt.scale || .72, WIN = [.03, .6], BASE = scale, ADAPT = opt.adaptive !== false && (!navigator.webdriver || /adapt/.test(location.search)), qLast = 0, qEma = 12, qRun = 0, qGood = 0, qUps = 0, RT = null, RW = 0, RH = 0, Tset = 10, t0 = performance.now(), paused = false, hold = false;
   if (innerWidth < 700) scale = Math.min(scale, .55);
   function resize() {
     var d = Math.min(2, window.devicePixelRatio || 1) * scale; canvas.width = Math.round((canvas.clientWidth || innerWidth) * d); canvas.height = Math.round((canvas.clientHeight || innerHeight) * d);
@@ -506,7 +506,7 @@ void main(){
     // larger fleets: fit the boats into the open water between the text panel and the rail (desktop),
     // or across the whole frame (phone); upwind frame everyone, downwind the leading four
     if (NF > 3) {
-      var k = .5 * canvas.clientWidth / canvas.clientHeight / FOC, wl = portrait ? Math.atan(-.8 * k) : Math.atan(.03 * k), wr = portrait ? Math.atan(.8 * k) : Math.atan(.6 * k);
+      var k = .5 * canvas.clientWidth / canvas.clientHeight / FOC, wl = portrait ? Math.atan(-.8 * k) : Math.atan(WIN[0] * k), wr = portrait ? Math.atan(.8 * k) : Math.atan(WIN[1] * k);
       var ord = S.boats.map(function (r, i) { return [Tset > FLEET[i].fin + 2.5 ? -1e6 : Tset > FLEET[i].round ? 1280 - r[1] : r[1], r]; }).sort(function (p, q) { return q[0] - p[0]; }).filter(function (o, j) { return j === 0 || o[0] > -1e5; });
       if (ord[0][0] < -1e5) ord = [[0, [mx, mzz]]];
       var set = Tset < TR - 50 ? ord : ord.slice(0, 3), bl = 1e9, br = -1e9, b0 = Math.atan2(mx - C[0], mzz - C[1]);
@@ -575,6 +575,8 @@ void main(){
     setPaused: function (v) { hold = v; },
     keys: function () { return [TR * .42, TR * .6, TR * .78, TR - 14, TR + 16, TR + (TF - TR) * .55, TF - 6]; },
     phase: function (T) { if (T < TR - 25) return innerWidth < 700 ? 'Upwind leg · J/105s' : (NF > 3 ? 'Upwind leg · ' + ['', '', '', 'three', 'four', 'five', 'six', 'seven', 'eight'][NF] + ' J/105s on San Francisco Bay' : 'Upwind leg · three J/105s on San Francisco Bay'); if (T < TR + 12) return 'Rounding the windward mark'; if (T < TF - 25) return 'Downwind · spinnakers up'; return 'Finishing'; },
+    // the page tells the camera which part of the frame is open water (screen x from -1 to 1), so boats stay clear of the panels
+    setWindow: function (l, r) { if (r - l > .25) WIN = [l, r]; },
     marks: { windward: MARK, pin: PIN, committee: RCB }, quality: function () { return { scale: +scale.toFixed(3), base: BASE, frameMs: +qEma.toFixed(1), pixels: canvas.width + 'x' + canvas.height }; },
     sample: sample, minSep: function () { var m = 1e9, at = 0; for (var k = 0; k < NS; k++) { var r = SIM[k]; for (var a = 0; a < r.length; a++) for (var b = a + 1; b < r.length; b++) { var d = Math.hypot(r[a][0] - r[b][0], r[a][1] - r[b][1]); if (d < m) { m = d; at = k * DT; } } } var K = Math.round(at / DT), w = []; var r0 = SIM[K]; for (var a2 = 0; a2 < r0.length; a2++) for (var b2 = a2 + 1; b2 < r0.length; b2++) if (Math.hypot(r0[a2][0] - r0[b2][0], r0[a2][1] - r0[b2][1]) < 10) w.push([a2, b2, r0[a2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); }), r0[b2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); })]); return { min: m, at: at, n: NF, pairs: w }; }, rounds: function () { return FLEET.map(function (b) { return [b.round, b.fin]; }); }, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
   };
