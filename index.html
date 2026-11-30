@@ -44,6 +44,9 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 #sheet.open{display:flex}#sheet a{padding:13px 0;border-bottom:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none;font-size:15px}#sheet a:last-child{border-bottom:0}
 #phase{position:fixed;z-index:3;right:clamp(14px,2.4vw,32px);bottom:22px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.78);text-shadow:0 1px 10px rgba(3,8,16,.6);transition:opacity .6s}
 .dm a{color:#fff;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.grp{margin-top:26px}.grp .items a{padding:11px 0}.grp .items a b{font-size:clamp(16px,1.3vw,19px)}.grp h3{margin:0;font:500 11px/1 Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.grp .note{margin:10px 0 0!important;font-family:Inter,system-ui,sans-serif!important;font-size:13px!important;line-height:1.5!important;color:rgba(255,255,255,.82)!important}
+.grp .items{margin-top:12px}.items a.nolink{cursor:default}.items a.nolink:hover b{text-decoration:none}
 .items{display:flex;flex-direction:column;margin-top:22px;border-top:1px solid rgba(255,255,255,.22)}
 .items a{display:grid;grid-template-columns:1fr auto;column-gap:18px;row-gap:3px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none}
 .items a b{font:400 clamp(17px,1.45vw,20px)/1.3 'Cormorant Garamond',Georgia,serif;font-weight:500}
@@ -87,10 +90,17 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 var el = BO.el;
 var CH = [
   { id: 'intro', when: 'Engineer and founder', rail: 'Bo Yu', h: 'Bo Yu', p: 'For twenty years I have built tools that make software faster to build. Now I am building Isoform, an open-source personal AI that lives on your computer and works ahead of you.', idx: true },
-  { id: 'building', when: 'Now', rail: 'Building', h: 'Building', items: [
-    ['Isoform', 'Personal AI for your Mac. It learns how you work and does the next thing before you ask.', 'https://github.com/yubozhao/isoform', 'Open source'],
-    ['Doomscroll', 'Your feed, remembered. An iPhone app that keeps the posts you paused on.', 'https://usedoomscroll.com', 'iPhone app'],
-    ['BentoML', 'The open-source platform for running AI models in production. Thousands of companies run their AI on it.', 'https://github.com/bentoml/BentoML', 'Open source'] ] },
+  { id: 'interests', when: 'Now', rail: 'Interests', h: 'Interests', groups: [
+    { label: 'Building', items: [
+      ['Isoform', 'Personal AI for your Mac. It learns how you work and does the next thing before you ask.', 'https://github.com/yubozhao/isoform', 'Open source'],
+      ['Doomscroll', 'Your feed, remembered. An iPhone app that keeps the posts you paused on.', 'https://usedoomscroll.com', 'iPhone app'],
+      ['A silent-speech wearable', 'Electrodes behind the ear that read words you mouth without making a sound.', '', 'Prototype'] ] },
+    { label: 'Reading', compact: true, note: 'Research papers, mostly on language models and brain-computer interfaces. Lately:', items: [
+      ['AESSI: An Around-Ear Silent Speech Interface', 'Silent speech from sensors around the ear, reused across days without recalibrating.', 'https://arxiv.org/abs/2609.21436', 'arXiv 2026'],
+      ['Verbalized Sampling', 'Why aligned models give the same answer every time, and a prompt that brings the range back.', 'https://arxiv.org/abs/2510.01171', 'arXiv 2025'],
+      ['Artificial Hivemind', 'Different language models write strikingly similar answers to open-ended questions.', 'https://arxiv.org/abs/2510.22954', 'NeurIPS 2025'],
+      ['Digital Voicing of Silent Speech', 'Turning the muscle signals of silently mouthed words into audible speech.', 'https://arxiv.org/abs/2010.02960', 'EMNLP 2020'],
+      ['AlterEgo', 'A wearable that reads silent speech from the jaw and face, from the MIT Media Lab.', 'https://dl.acm.org/doi/10.1145/3172944.3172977', 'IUI 2018'] ] } ] },
   { id: 'writing', when: 'Think in Public, on Substack', rail: 'Writing', h: 'Writing', p: 'Essays on AI, software and pricing.', posts: [
     ['Polio, Bloatware, and Vibe Coding, Nineteen Months Later', 'People changed faster than software.', 'https://bozhao.substack.com/p/polio-bloatware-and-vibe-coding-nineteen', 'Nov 2026'],
     ['The Session Is the Unit of Work', 'What rebuilding Manus with Manus says about my own week.', 'https://bozhao.substack.com/p/the-session-is-the-unit-of-work', 'Oct 2026'],
@@ -109,6 +119,8 @@ CH.forEach(function (c, i) {
   k.push(el(i === 0 ? 'h1' : 'h2', { 'class': 'in', text: c.h, style: i === 0 ? 'margin:10px 0 0;font:300 clamp(72px,12vw,180px)/.88 \'Cormorant Garamond\',Georgia,serif;letter-spacing:-.02em' : '' }));
   if (c.p) k.push(el('p', { 'class': 'in', text: c.p }));
   if (c.num) { var n = el('div', { 'class': 'num in' }); c.num.forEach(function (x) { n.appendChild(el('div', {}, [el('b', { text: x[0] }), el('span', { text: x[1] })])); }); k.push(n); }
+  if (c.groups) c.groups.forEach(function (g) { var gw = el('div', { 'class': 'grp in' }); gw.appendChild(el('h3', { text: g.label })); if (g.note) gw.appendChild(el('p', { 'class': 'note', text: g.note }));
+    var it = el('div', { 'class': 'items' }); g.items.forEach(function (x) { var kids = [el('b', { text: x[0] }), el('i', { text: x[3] + (x[2] ? ' ↗' : '') })]; if (!g.compact) kids.push(el('span', { text: x[1] })); it.appendChild(x[2] ? el('a', { href: x[2] }, kids) : el('a', { 'class': 'nolink' }, kids)); }); gw.appendChild(it); k.push(gw); });
   if (c.items) { var it = el('div', { 'class': 'items in' }); c.items.forEach(function (x) { it.appendChild(el('a', { href: x[2] }, [el('b', { text: x[0] }), el('i', { text: x[3] + ' ↗' }), el('span', { text: x[1] })])); }); k.push(it); }
   if (c.posts) { var ps = el('div', { 'class': 'items posts in', id: 'posts' }); c.posts.forEach(function (x) { ps.appendChild(el('a', { href: x[2] }, [el('b', { text: x[0] }), el('i', { text: x[3] }), el('span', { text: x[1] })])); }); ps.appendChild(el('a', { 'class': 'all', href: c.all[1] }, [el('b', { text: c.all[0] }), el('i', { text: '→' })])); k.push(ps); }
   if (c.go) k.push(el('a', { 'class': 'go in', href: c.go[1], text: c.go[0] + ' →' }));
