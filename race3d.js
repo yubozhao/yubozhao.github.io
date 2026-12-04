@@ -469,7 +469,7 @@ void main(){
   }
 
   // ---------- frame ----------
-  var FOC = 1.25, DBG = /dbg/.test(location.search) ? 1 : 0, scale = opt.scale || .72, WIN = [.03, .6], BASE = scale, ADAPT = opt.adaptive !== false && (!navigator.webdriver || /adapt/.test(location.search)), qLast = 0, qEma = 12, qRun = 0, qGood = 0, qUps = 0, RT = null, RW = 0, RH = 0, Tset = 10, t0 = performance.now(), paused = false, hold = false;
+  var FOC = 1.25, DBG = /dbg/.test(location.search) ? 1 : 0, scale = opt.scale || .72, WIN = [.03, .6], BASE = scale, ADAPT = opt.adaptive !== false && (!navigator.webdriver || /adapt/.test(location.search)), qLast = 0, qEma = 12, qRun = 0, qGood = 0, qUps = 0, qTry = null, qLock = false, RT = null, RW = 0, RH = 0, Tset = 10, t0 = performance.now(), paused = false, hold = false;
   if (innerWidth < 700) scale = Math.min(scale, .55);
   function resize() {
     var d = Math.min(2, window.devicePixelRatio || 1) * scale; canvas.width = Math.round((canvas.clientWidth || innerWidth) * d); canvas.height = Math.round((canvas.clientHeight || innerHeight) * d);
@@ -495,7 +495,11 @@ void main(){
     // and try one step back up after a long smooth stretch
     if (ADAPT) { var fdtq = now - (qLast || now); qLast = now;
       if (fdtq > 0 && fdtq < 1000) { qEma += (Math.min(fdtq, 300) - qEma) * (fdtq > 60 ? .25 : .05); qRun += fdtq; }
-      if (qRun > 1600) { if (qEma > 24 && scale > BASE * .5) { scale = Math.max(BASE * .5, scale * .84); qUps = Math.max(qUps, 0); resize(); qRun = -400; qGood = 0; }
+      if (qRun > 1600) {
+        // a step down that does not buy frame time means the browser is capping the rate (energy saver, a 30 Hz
+        // display), not that the scene is slow: put the resolution back and stop trying
+        if (qTry) { if (qEma > qTry.ema * .93) { scale = qTry.scale; qLock = true; resize(); } qTry = null; qRun = -400; qGood = 0; }
+        else if (!qLock && qEma > 24 && scale > BASE * .5) { qTry = { ema: qEma, scale: scale }; scale = Math.max(BASE * .5, scale * .72); qUps = Math.max(qUps, 0); resize(); qRun = -400; qGood = 0; }
         else if (qEma < 17.6 && scale < BASE && qUps < 2) { qGood += qRun; if (qGood > 9000) { scale = Math.min(BASE, scale / .84); qUps++; resize(); qGood = 0; } qRun = 0; }
         else { qRun = 0; qGood = 0; } } }
     var t = (now - t0) / 1000 + 30, S = sample(Tset), C = S.cam;
@@ -598,7 +602,7 @@ void main(){
     marks: { windward: MARK, pin: PIN, committee: RCB },
     // for the course map: each boat's number, spinnaker colours and wordmark, and the wind direction
     fleet: function () { return FLEET.map(function (b, i) { return { n: i + 1, color: b.kite, color2: b.kite2 || b.kite, word: b.word >= 0 && b.word != null ? WORDS[b.word] : null }; }); }, wind: WDA, frameStats: function () { if (!FOBJ) return null; var left = 0, vis = 0, near = 1e9; FOBJ.forEach(function (o) { var d = Math.atan2(o[0] - FC[0], o[1] - FC[1]) - yawS; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 1.3) return; var x = Math.tan(d) / FK; if (x > -1.05 && x < WIN[0] - .06) left++; else if (x >= WIN[0] - .06 && x < 1.02) vis++; near = Math.min(near, Math.hypot(o[0] - FC[0], o[1] - FC[1])); }); return { left: left, visible: vis, nearest: Math.round(near), pull: Math.round(backS) }; },
-    quality: function () { return { scale: +scale.toFixed(3), base: BASE, frameMs: +qEma.toFixed(1), pixels: canvas.width + 'x' + canvas.height }; },
+    quality: function () { return { scale: +scale.toFixed(3), base: BASE, frameMs: +qEma.toFixed(1), capped: qLock, pixels: canvas.width + 'x' + canvas.height }; },
     sample: sample, minSep: function () { var m = 1e9, at = 0; for (var k = 0; k < NS; k++) { var r = SIM[k]; for (var a = 0; a < r.length; a++) for (var b = a + 1; b < r.length; b++) { var d = Math.hypot(r[a][0] - r[b][0], r[a][1] - r[b][1]); if (d < m) { m = d; at = k * DT; } } } var K = Math.round(at / DT), w = []; var r0 = SIM[K]; for (var a2 = 0; a2 < r0.length; a2++) for (var b2 = a2 + 1; b2 < r0.length; b2++) if (Math.hypot(r0[a2][0] - r0[b2][0], r0[a2][1] - r0[b2][1]) < 10) w.push([a2, b2, r0[a2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); }), r0[b2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); })]); return { min: m, at: at, n: NF, pairs: w }; }, rounds: function () { return FLEET.map(function (b) { return [b.round, b.fin]; }); }, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
   };
 };
