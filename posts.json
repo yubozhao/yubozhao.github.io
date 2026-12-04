@@ -3,6 +3,13 @@
  "count": 10,
  "posts": [
   {
+   "title": "Network Effects When the User Is an Agent",
+   "url": "https://bozhao.substack.com/p/network-effects-when-the-user-is",
+   "date": "Dec 2026",
+   "iso": "2026-12-03T04:53:50+00:00",
+   "line": "AI agents change what a network effect is worth."
+  },
+  {
    "title": "Polio, Bloatware, and Vibe Coding, Nineteen Months Later",
    "url": "https://bozhao.substack.com/p/polio-bloatware-and-vibe-coding-nineteen",
    "date": "Nov 2026",
@@ -64,13 +71,6 @@
    "date": "May 2025",
    "iso": "2025-05-26T06:03:28+00:00",
    "line": "AI needs sticky notes, not massive prompts—we've been solving the wrong memory problem."
-  },
-  {
-   "title": "Polio, Bloatware, and Vibe Coding",
-   "url": "https://bozhao.substack.com/p/polio-bloatware-and-vibe-coding",
-   "date": "Mar 2025",
-   "iso": "2025-03-28T00:17:30+00:00",
-   "line": "I have Polio."
   }
  ]
 }
