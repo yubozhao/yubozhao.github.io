@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b1a2c%27/%3E%3Cpath d=%27M33 10v34H15z%27 fill=%27%23f1efe8%27/%3E%3Cpath d=%27M36 16l13 28H36z%27 fill=%27%23f1efe8%27 opacity=%27.8%27/%3E%3Cpath d=%27M12 48h40l-5 6H17z%27 fill=%27%23f1efe8%27/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <script src="data.js?v=20c8bea4"></script>
-<script src="race3d.js?v=f7bf7686"></script>
+<script src="race3d.js?v=58c69d46"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:#04070d;color:#fff;font:400 15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -31,6 +31,12 @@ noscript .ns{position:relative;z-index:2;max-width:640px;margin:18vh clamp(20px,
 .rail{position:fixed;z-index:3;right:clamp(14px,2.4vw,32px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:12px 16px 12px 20px;border-radius:22px;
 background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,0) 45%),rgba(10,22,40,.12);-webkit-backdrop-filter:blur(6px) saturate(1.7) brightness(1.03);backdrop-filter:blur(6px) saturate(1.7) brightness(1.03);
 box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.14),inset 1px 0 0 rgba(255,255,255,.18),inset 0 0 0 .5px rgba(255,255,255,.12),0 18px 44px -18px rgba(2,8,18,.35);text-shadow:0 1px 2px rgba(3,8,16,.45),0 1px 12px rgba(3,8,16,.45)}
+/* course map, bottom right on wide screens: a small chart of where every boat is */
+.map{display:none;position:fixed;z-index:3;right:clamp(14px,2.4vw,32px);bottom:52px;padding:10px 10px 9px;border-radius:18px;pointer-events:none;
+background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,0) 45%),rgba(10,22,40,.16);-webkit-backdrop-filter:blur(6px) saturate(1.6) brightness(1.02);backdrop-filter:blur(6px) saturate(1.6) brightness(1.02);
+box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.12),inset 1px 0 0 rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.12),0 18px 44px -18px rgba(2,8,18,.35)}
+.map canvas{display:block}
+@media (min-width:900px) and (orientation:landscape) and (min-height:600px){.map.on{display:block}.rail.up{top:42%}}
 .rail.lens{backdrop-filter:var(--lens) blur(5px) saturate(1.7) brightness(1.03)}
 .rail a{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:32px;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.72);transition:color .3s}
 .rail a:hover{color:#fff}
@@ -99,6 +105,7 @@ text-shadow:0 1px 2px rgba(3,8,16,.45),0 2px 18px rgba(3,8,16,.5)}
 <nav id="sheet" aria-label="Contents"></nav>
 <div id="phase" aria-live="polite"></div>
 <nav class="rail" id="rail" aria-label="Chapters"></nav>
+<div class="map" id="map" aria-hidden="true"><canvas></canvas></div>
 <main id="chapters" tabindex="-1"></main>
 <noscript><style>#sea{background:#0b1a2c url(poster.jpg) center/cover no-repeat}.bar button,.rail{display:none}</style><div class="ns"><h1 style="margin:0 0 12px;font:300 72px/1 Georgia,serif">Bo Yu</h1><p style="margin:0">I have built through every platform shift since 2006: Nokia phones, the first iPhone apps, mobile games, machine learning infrastructure, and now agents. Today I build Isoform, an open-source personal AI that learns how you work. Before that I co-founded BentoML and ran it for seven years.</p><a href="https://github.com/yubozhao/isoform">Isoform</a><a href="https://bozhao.substack.com">Writing</a><a href="https://x.com/bozhao">X</a><a href="https://github.com/yubozhao">GitHub</a><a href="https://www.linkedin.com/in/bozhaoyu/">LinkedIn</a></div></noscript>
 <script>
@@ -145,6 +152,50 @@ CH.forEach(function (c, i) {
 });
 var race = Race3D(document.getElementById("sea"), { scale: .72, fleet: 8 }); if (race && matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(function () { race.setPaused(true); }, 1200); race = race, KEYS = race ? race.keys() : [0], prog = 0, target = 0, T = KEYS[0], idle = 0, last = performance.now();
 var secs = document.querySelectorAll('.ch'), links = rail.querySelectorAll('a');
+// Course map: the whole course from above, wind from the top, every boat in its spinnaker colour with a short
+// track behind it, and the running order along the bottom. Wide screens only; phones and portrait tablets skip it.
+var drawMap = (function () {
+  var el = document.getElementById('map'); if (!race || !race.fleet || !el) return function () {};
+  var cv = el.querySelector('canvas'), g = cv.getContext('2d'), F = race.fleet(), M = race.marks, RD = race.rounds(), mq = matchMedia('(min-width:900px) and (orientation:landscape) and (min-height:600px)');
+  var x0 = 1e9, x1 = -1e9; for (var t = 0; t < race.dur; t += 6) race.sample(t).boats.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); });
+  x0 -= 30; x1 += 30; var z0 = Math.min(M.pin[1], M.committee[1]) - 34, z1 = M.windward[1] + 44, W = 0, H = 0, CH = 26, sc = 1, lastT = -1;
+  function css(c, a) { return 'rgba(' + c.map(function (v) { return Math.round(255 * Math.pow(Math.max(0, v), .45)); }).join(',') + ',' + (a == null ? 1 : a) + ')'; }
+  function lum(c) { return .3 * Math.pow(c[0], .45) + .6 * Math.pow(c[1], .45) + .1 * Math.pow(c[2], .45); }
+  function size() {
+    if (!mq.matches) { el.classList.remove('on'); rail.classList.remove('up'); return; }
+    el.classList.add('on'); rail.classList.add('up');
+    var free = innerHeight - rail.getBoundingClientRect().bottom - 52 - 14 - 19 - CH; H = Math.max(110, Math.min(210, free)); W = Math.round(H * (x1 - x0) / (z1 - z0)); W = Math.max(92, Math.min(150, W));
+    sc = Math.min(W / (x1 - x0), H / (z1 - z0)); var d = Math.min(2, devicePixelRatio || 1);
+    cv.style.width = W + 'px'; cv.style.height = (H + CH) + 'px'; cv.width = Math.round(W * d); cv.height = Math.round((H + CH) * d); g.setTransform(d, 0, 0, d, 0, 0); lastT = -1;
+  }
+  function X(x) { return W / 2 + (x - (x0 + x1) / 2) * sc; } function Y(z) { return H - (z - z0) * sc; }
+  addEventListener('resize', function () { setTimeout(size, 60); }); size(); setTimeout(size, 1600);
+  return function (T) {
+    if (!W || !el.classList.contains('on') || Math.abs(T - lastT) < .08) return; lastT = T;
+    g.clearRect(0, 0, W, H + CH); g.lineCap = 'round'; g.lineJoin = 'round';
+    // wind arrow, top left: wind blows down the map
+    g.strokeStyle = g.fillStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(7, 3); g.lineTo(7, 15); g.moveTo(4, 11.5); g.lineTo(7, 15.5); g.lineTo(10, 11.5); g.stroke();
+    g.font = '500 6.5px Inter, system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('WIND', 13, 9);
+    // start and finish line, committee boat end and pin end; windward mark
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(X(M.pin[0]), Y(M.pin[1])); g.lineTo(X(M.committee[0]), Y(M.committee[1])); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#ff7a1a'; g.beginPath(); g.arc(X(M.pin[0]), Y(M.pin[1]), 1.8, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(X(M.committee[0]) - 2, Y(M.committee[1]) - 2, 4, 4);
+    g.fillStyle = '#ff7a1a'; g.beginPath(); g.arc(X(M.windward[0]), Y(M.windward[1]), 2.6, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = .6; g.stroke();
+    var S = race.sample(T).boats, order = [];
+    S.forEach(function (q, i) {
+      // track: the last 50 seconds of sailing
+      g.strokeStyle = css(lum(F[i].color) < .32 ? [.55, .6, .68] : F[i].color, .5); g.lineWidth = 1; g.beginPath();
+      for (var k = 10; k >= 0; k--) { var p = race.sample(Math.max(0, T - k * 5)).boats[i]; if (k === 10) g.moveTo(X(p[0]), Y(p[1])); else g.lineTo(X(p[0]), Y(p[1])); } g.stroke();
+      order.push([T >= RD[i][1] ? 1e6 - RD[i][1] : T > RD[i][0] ? 2 * M.windward[1] - q[1] : q[1], i]);
+    });
+    S.forEach(function (q, i) { var h = q[2], px = X(q[0]), py = Y(q[1]), fx = Math.sin(h), fy = -Math.cos(h);
+      g.fillStyle = css(F[i].color); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = .7; g.beginPath(); g.moveTo(px + fx * 4.4, py + fy * 4.4); g.lineTo(px - fx * 2.8 - fy * 2.5, py - fy * 2.8 + fx * 2.5); g.lineTo(px - fx * 2.8 + fy * 2.5, py - fy * 2.8 - fx * 2.5); g.closePath(); g.fill(); g.stroke(); });
+    // running order: boat numbers in their colours, leader on the left
+    order.sort(function (a, b) { return b[0] - a[0]; }); var n = order.length, r = Math.min(6.2, (W - 2) / n / 2 - .6), step = (W - 2 * r) / (n - 1), cy = H + CH - r - 1.5;
+    g.font = '600 ' + (r * 1.25).toFixed(1) + 'px Inter, system-ui, sans-serif'; g.textAlign = 'center';
+    order.forEach(function (o, j) { var b = F[o[1]], cx = r + j * step; g.fillStyle = css(b.color); g.strokeStyle = 'rgba(255,255,255,' + (j ? .55 : 1) + ')'; g.lineWidth = j ? .6 : 1.2; g.beginPath(); g.arc(cx, cy, r - .6, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = lum(b.color) > .6 ? '#0b1626' : '#fff'; g.fillText(b.n, cx, cy + .4); });
+  };
+})();
 // without WebGL the still frame stands in and the race controls go away
 var seaEl = document.getElementById('sea'); if (!race) { seaEl.classList.add('still'); var pb = document.getElementById('play'); if (pb) pb.style.display = 'none'; }
 seaEl.addEventListener('webglcontextlost', function (e) { e.preventDefault(); seaEl.classList.add('still'); });
@@ -208,7 +259,7 @@ addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') re
   var i = Math.floor(prog), fr = prog - i, k0 = KEYS[Math.min(i, KEYS.length - 1)], k1 = KEYS[Math.min(i + 1, KEYS.length - 1)];
   var span = Math.max(4, k1 - k0), goal = k0 + (k1 - k0) * fr + Math.min(idle, span * .85);
   T += (goal - T) * (Math.abs(goal - T) > 2 ? 1 - Math.exp(-dt * 3.5) : 1);
-  if (race) { race.setT(T); var ph = race.phase ? race.phase(T) : '', pe = document.getElementById('phase'); if (pe && pe.textContent !== ph) pe.textContent = ph; }
+  if (race) { race.setT(T); drawMap(T); var ph = race.phase ? race.phase(T) : '', pe = document.getElementById('phase'); if (pe && pe.textContent !== ph) pe.textContent = ph; }
   requestAnimationFrame(loop);
 })();
 if (window.IntersectionObserver) {

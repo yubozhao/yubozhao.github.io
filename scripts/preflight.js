@@ -42,6 +42,8 @@ const SCREENS = [['laptop-13', 1280, 720], ['laptop-14', 1512, 982], ['desktop',
       await p.evaluate(i => { const e = document.querySelectorAll('.ch')[i]; scrollTo(0, e.offsetTop + e.offsetHeight * .5 - innerHeight / 2); }, i); await p.waitForTimeout(2600);
       await p.screenshot({ path: path.join(SHOTS, name + '-' + i + '.jpg'), quality: 80, type: 'jpeg' });
     }
+    { const m = await p.evaluate(() => { const e = document.getElementById('map'), r = e.getBoundingClientRect(), q = document.getElementById('rail').getBoundingClientRect(), c = e.querySelector('canvas'); let ink = 0; if (r.width) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 16) if (d[i] > 40) ink++; } return { w: Math.round(r.width), clear: !r.width || r.top >= q.bottom + 4 || r.right < q.left, inside: !r.width || (r.bottom <= innerHeight && r.right <= innerWidth), ink }; });
+      const want = w >= 900 && w > h; note(want ? m.w > 80 && m.clear && m.inside && m.ink > 150 : m.w === 0, name + ': course map ' + (want ? 'shown, clear of the chapter list, drawn (' + m.w + ' px wide)' : 'hidden')); }
     note(!errs.length, name + ': no page errors' + (errs.length ? ' — ' + errs.join(' | ') : ''));
     await p.close();
   }
