@@ -27,6 +27,11 @@ const SCREENS = [['laptop-13', 1280, 720], ['laptop-14', 1512, 982], ['desktop',
       note(r.wind.every(x => x > 60), 'all boats leave the mark to port, turning ' + r.wind.join('/') + ' deg around it');
       note(r.off.every(x => x >= 4.5 && x < 25), 'rounding distance off the mark: ' + r.off.join('/') + ' m');
       note(r.fin < r.dur, 'race finishes inside the timeline');
+      // desktop: at every chapter's point in the race, no boat or mark sits on the text side of the screen
+      await p.evaluate(() => { const f = race.setT; window.__f = f; race.setT = v => f(window.FT != null ? window.FT : v); });
+      const lefts = []; for (const K of await p.evaluate(() => race.keys())) { await p.evaluate(K => { window.FT = K; }, K); await p.waitForTimeout(3500); const st = await p.evaluate(() => race.frameStats()); lefts.push(st.left + '/' + st.visible); }
+      await p.evaluate(() => { window.FT = null; });
+      note(lefts.every(x => x.startsWith('0/') && +x.split('/')[1] >= 2), 'per chapter, boats and marks on the text side / in the open water: ' + lefts.join(' '));
       note(r.camc >= 24, 'closest a boat comes to the camera: ' + r.camc.toFixed(1) + ' m (at ' + Math.round(r.camT) + ' s)');
       note(r.clr >= 9, 'closest any boat passes the finish pin or committee boat: ' + r.clr.toFixed(1) + ' m');
     }

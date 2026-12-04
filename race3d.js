@@ -457,7 +457,7 @@ void main(){
       var KL = lead.length, wsum = 0; lead.forEach(function (r, j) { var w = KN < NF ? [1, .8 - .5 * hero(t), .6 - .45 * hero(t), .45][j] : 1; wsum += w; mx += r[0] * w; mzz += r[1] * w; mn = Math.min(mn, r[1]); xa = Math.min(xa, r[0]); xb = Math.max(xb, r[0]); }); mx /= wsum; mzz /= wsum;
       var fit = NF > 3 ? Math.max(KN < NF ? 58 : 80, Math.min(KN < NF ? 120 : 200, (xb - xa) * (KN < NF ? 1.25 : 1.2) + (KN < NF ? 34 : 45))) : Math.max(95, Math.min(300, (xb - xa) * 2.1 + 40));
       var down = Math.min(1, Math.max(0, (t - TR - 4) / 26)); down = down * down * (3 - 2 * down);
-      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - (NF > 3 ? Math.max(60, fit * .9) * (1 - .36 * hero(t)) : Math.max(90, fit * .9)) + 15 * near) * down, pz = cz; if (NF > 3 && down > .5) { want = Math.max(want, FIN - 92); var lowz = 1e9; SIM[k].forEach(function (r) { lowz = Math.min(lowz, r[1]); }); want = Math.min(want, lowz - 48); }  // never let a boat, finished or not, sail through the camera
+      var near = Math.max(0, 1 - Math.abs(t - TR) / 45), want = (mzz - fit + 20 * near) * (1 - down) + (mn - (NF > 3 ? Math.max(60, fit * .9) * (1 - .36 * hero(t)) : Math.max(90, fit * .9)) + 15 * near) * down, pz = cz; if (NF > 3 && down < .5) want = Math.max(want, FIN + 14); if (NF > 3 && down > .5) { want = Math.max(want, FIN - 92); var lowz = 1e9; SIM[k].forEach(function (r) { lowz = Math.min(lowz, r[1]); }); want = Math.min(want, lowz - 48); }  // never let a boat, finished or not, sail through the camera
       cz += (want - cz) * DT / 7; cx += (mx * .8 - cx) * DT / 10; CAM.push([cx, cz, (cz - pz) / DT, mx, mzz]);
     }
   })();
@@ -483,7 +483,7 @@ void main(){
   }
   resize(); addEventListener('resize', resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   if (window.IntersectionObserver) new IntersectionObserver(function (en) { paused = !en[0].isIntersecting; }).observe(canvas);
-  var mouse = [.5, .5], sm = [.5, .5], yawS = null, lastNow = 0, backS = 0;
+  var mouse = [.5, .5], sm = [.5, .5], yawS = null, lastNow = 0, backS = 0, FOBJ = null, FK = 1, FC = null;
   addEventListener('pointermove', function (e) { mouse = [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; });
   var PAL = { zen: [.17, .4, .71], hor: [.78, .84, .89], sunC: [1, .93, .8], cloud: [.99, .98, .95], deep: [.015, .072, .125] };
   var SUN = (function () { var v = [-.5, .4, .77], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
@@ -531,6 +531,15 @@ void main(){
       aim = br - bl <= wr - wl ? b0 + (bl + br) / 2 - (wl + wr) / 2 : b0 + br - wr;
       var dl = Math.atan2(ord[0][1][0] - C[0], ord[0][1][1] - C[1]) - aim; dl = Math.atan2(Math.sin(dl), Math.cos(dl));
       if (leadIn) { if (dl < wl) aim -= wl - dl; else if (dl > wr) aim += dl - wr; }
+      // desktop: the text is on the left, so nothing in the race may sit there. If everything fits in the open
+      // water it is centred; if not, the leftmost boat or mark is held at the window's left edge and the
+      // overflow runs off the right side of the screen, never behind the text.
+      if (!portrait) {
+        var objs = S.boats.slice(); if (Tset < TR + 45) objs.push(MARK); if (Tset > TR + 60) { objs.push(PIN); objs.push(RCB); }
+        var lo = 1e9, hi = -1e9; objs.forEach(function (o) { var dd = Math.hypot(o[0] - C[0], o[1] - C[1]), d = Math.atan2(o[0] - C[0], o[1] - C[1]) - b0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (dd > 420 || Math.abs(d) > 1.25) return; lo = Math.min(lo, d); hi = Math.max(hi, d); });
+        if (lo < 1e8) aim = hi - lo <= wr - wl ? b0 + (lo + hi) / 2 - (wl + wr) / 2 : b0 + lo - wl;
+        FOBJ = objs; FK = k; FC = C;
+      }
     }
     var fdt = Math.min(.5, (now - (lastNow || now)) / 1000); lastNow = now; yawS = yawS == null ? aim : yawS + (aim - yawS) * Math.min(1, fdt * (NF > 3 ? 2 : 1.3));
     var yaw = yawS + (sm[0] - .5) * .1, pitch = .045 + (portrait ? (opt.pp == null ? .3 : opt.pp) : 0) + (sm[1] - .5) * .03 + Math.sin(t * .83) * .012, roll = Math.sin(t * .61) * .018 + Math.sin(t * 1.37) * .006;
@@ -582,11 +591,12 @@ void main(){
     setPaused: function (v) { hold = v; },
     // race time at each chapter: the mark rounding sits on the fourth chapter, and the legs either side are split evenly
     // so the page covers the same amount of racing per chapter (it used to cover three times as much downwind)
-    keys: function () { return [TR * .1, TR * .4, TR * .7, TR + 4, TR + (TF - TR) * .34, TR + (TF - TR) * .67, TF - 6]; },
+    keys: function () { return [TR * .2, TR * .47, TR * .74, TR + 4, TR + (TF - TR) * .34, TR + (TF - TR) * .67, TF - 6]; },
     phase: function (T) { if (T < TR - 25) return innerWidth < 700 ? 'Upwind leg · J/105s' : (NF > 3 ? 'Upwind leg · ' + ['', '', '', 'three', 'four', 'five', 'six', 'seven', 'eight'][NF] + ' J/105s on San Francisco Bay' : 'Upwind leg · three J/105s on San Francisco Bay'); if (T < TR + 12) return 'Rounding the windward mark'; if (T < TF - 25) return 'Downwind · spinnakers up'; return 'Finishing'; },
     // the page tells the camera which part of the frame is open water (screen x from -1 to 1), so boats stay clear of the panels
     setWindow: function (l, r) { if (r - l > .25) WIN = [l, r]; },
-    marks: { windward: MARK, pin: PIN, committee: RCB }, quality: function () { return { scale: +scale.toFixed(3), base: BASE, frameMs: +qEma.toFixed(1), pixels: canvas.width + 'x' + canvas.height }; },
+    marks: { windward: MARK, pin: PIN, committee: RCB }, frameStats: function () { if (!FOBJ) return null; var left = 0, vis = 0, near = 1e9; FOBJ.forEach(function (o) { var d = Math.atan2(o[0] - FC[0], o[1] - FC[1]) - yawS; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 1.3) return; var x = Math.tan(d) / FK; if (x > -1.05 && x < WIN[0] - .06) left++; else if (x >= WIN[0] - .06 && x < 1.02) vis++; near = Math.min(near, Math.hypot(o[0] - FC[0], o[1] - FC[1])); }); return { left: left, visible: vis, nearest: Math.round(near), pull: Math.round(backS) }; },
+    quality: function () { return { scale: +scale.toFixed(3), base: BASE, frameMs: +qEma.toFixed(1), pixels: canvas.width + 'x' + canvas.height }; },
     sample: sample, minSep: function () { var m = 1e9, at = 0; for (var k = 0; k < NS; k++) { var r = SIM[k]; for (var a = 0; a < r.length; a++) for (var b = a + 1; b < r.length; b++) { var d = Math.hypot(r[a][0] - r[b][0], r[a][1] - r[b][1]); if (d < m) { m = d; at = k * DT; } } } var K = Math.round(at / DT), w = []; var r0 = SIM[K]; for (var a2 = 0; a2 < r0.length; a2++) for (var b2 = a2 + 1; b2 < r0.length; b2++) if (Math.hypot(r0[a2][0] - r0[b2][0], r0[a2][1] - r0[b2][1]) < 10) w.push([a2, b2, r0[a2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); }), r0[b2].slice(0, 3).map(function (v, q) { return q === 2 ? Math.round(v / D2R) : Math.round(v); })]); return { min: m, at: at, n: NF, pairs: w }; }, rounds: function () { return FLEET.map(function (b) { return [b.round, b.fin]; }); }, debug: function () { return { NS: NS, TR: TR, TF: TF, cam: CAM[CAM.length - 1], end: SIM[NS - 1] }; }
   };
 };
