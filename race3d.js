@@ -443,7 +443,7 @@ void main(){
   var TEND = (NS - 1) * DT, TR = Math.min.apply(null, FLEET.map(function (b) { return b.round; })), TF = Math.max.apply(null, FLEET.map(function (b) { return b.fin; }));
   // chase boat: follows upwind at the fleet's speed, then backs downwind ahead of the fleet
   // mid-run the chase boat closes on the leader so the kites fill the frame
-  function hero(t) { var u = (t - (TR + (TF - TR) * .55)) / 24; return Math.exp(-u * u); }
+  function hero(t) { var u = (t - (TR + (TF - TR) * .67)) / 24; return Math.exp(-u * u); }
   var CAM = [], cz = 0, cx = 0;
   (function () {
     var c0 = SIM[0].reduce(function (s, r) { return s + r[1]; }, 0) / NF; cz = c0 - 105;
@@ -580,7 +580,9 @@ void main(){
   return {
     setT: function (v) { Tset = v; }, dur: TEND, round: TR, finish: TF,
     setPaused: function (v) { hold = v; },
-    keys: function () { return [TR * .42, TR * .6, TR * .78, TR - 14, TR + 16, TR + (TF - TR) * .55, TF - 6]; },
+    // race time at each chapter: the mark rounding sits on the fourth chapter, and the legs either side are split evenly
+    // so the page covers the same amount of racing per chapter (it used to cover three times as much downwind)
+    keys: function () { return [TR * .1, TR * .4, TR * .7, TR + 4, TR + (TF - TR) * .34, TR + (TF - TR) * .67, TF - 6]; },
     phase: function (T) { if (T < TR - 25) return innerWidth < 700 ? 'Upwind leg · J/105s' : (NF > 3 ? 'Upwind leg · ' + ['', '', '', 'three', 'four', 'five', 'six', 'seven', 'eight'][NF] + ' J/105s on San Francisco Bay' : 'Upwind leg · three J/105s on San Francisco Bay'); if (T < TR + 12) return 'Rounding the windward mark'; if (T < TF - 25) return 'Downwind · spinnakers up'; return 'Finishing'; },
     // the page tells the camera which part of the frame is open water (screen x from -1 to 1), so boats stay clear of the panels
     setWindow: function (l, r) { if (r - l > .25) WIN = [l, r]; },
